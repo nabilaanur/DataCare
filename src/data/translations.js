@@ -23,13 +23,13 @@ export const translations = {
       logoutButton: 'Keluar',
     },
     auth: {
-      heroHeadline: 'Audit Kualitas Data & Mini-BI Instan di Browser',
+      heroHeadline: 'Rapikan File Excel & CSV Berantakan dalam 1 Klik',
       heroDescription:
-        'Deteksi anomali CSV/Excel secara otomatis, bersihkan data dalam 1 klik, estimasi dampak bisnisnya, lalu ubah menjadi grafik siap presentasi.',
+        'Cek otomatis data kosong, duplikat, dan salah format—bersihkan instan, lihat dampaknya, lalu ubah jadi grafik siap presentasi.',
       heroHighlights: [
-        'Validasi QC otomatis dengan Data Health Score & patokan ≥ 90%',
-        'Business Impact Estimator & QC Audit Trail (Before vs After)',
-        'Mini-BI Dashboard interaktif + Export data bersih CSV & Excel',
+        'Cek Kesehatan Data: Langsung tahu skor kualitas data dan letak kesalahannya.',
+        '1-Click Auto-Fix: Bersihkan error standar otomatis lengkap dengan catatan perubahan (Audit Trail).',
+        'Grafik & Export Instan: Langsung jadi Mini-BI Dashboard dan unduh file bersih (CSV/Excel).',
       ],
       localPrivacyBadge: '100% Client-Side • Data Aman di Browser Anda',
       loginTab: 'Masuk',
@@ -53,7 +53,8 @@ export const translations = {
       registerSubmitButton: 'Buat Akun',
       orDivider: 'atau',
       demoButton: 'Coba Langsung (Mode Demo)',
-      demoHint: 'Langsung masuk ke workspace tanpa membuat akun.',
+      demoHint:
+        'Akses instan tanpa akun menggunakan data contoh atau file Anda. Daftar akun lokal hanya jika ingin menyimpan riwayat sesi di browser.',
       demoBadge: 'Mode Demo',
       logoutButton: 'Keluar',
       logoutAriaLabel: 'Keluar dari sesi DataCare',
@@ -146,6 +147,23 @@ export const translations = {
     loadingFile: 'Membaca file...',
     specEncoding: 'FORMAT: .CSV · .XLSX · .XLS · SHEET 1 AUTO',
     privacyNote: 'Privasi terjaga tanpa unggah server',
+    formatGuide: {
+      title: 'Panduan Format Data (Agar Hasil Optimal)',
+      items: [
+        {
+          label: 'Format didukung',
+          text: '.csv atau .xlsx (disarankan maks. 20 MB / 50.000 baris).',
+        },
+        {
+          label: 'Struktur tabel',
+          text: 'Baris pertama wajib berisi nama kolom (header) dan tanpa sel yang digabung (merged cells).',
+        },
+        {
+          label: 'Dibersihkan otomatis oleh 1-Click Auto-Fix',
+          text: 'Duplikat persis, spasi berlebih, huruf tidak konsisten, dan format tanggal/angka standar.',
+        },
+      ],
+    },
     qcInfoTitle: 'Apa yang Diperiksa DataCare?',
     qcModuleBadge: '4 MODUL',
     datasetSourcePreset: 'Preset Dataset',
@@ -206,6 +224,16 @@ export const translations = {
       emptyCategory: '(Kosong)',
       othersCategory: 'Lainnya',
       noChartData: 'Belum ada data yang cukup untuk ditampilkan pada grafik.',
+      autoInsight: {
+        label: 'Auto-Insight',
+        withShare:
+          'Kategori tertinggi adalah {topLabel} ({topValue} / {topPercent}% dari total), sedangkan terendah adalah {lowLabel} ({lowValue}).',
+        withoutShare:
+          'Kategori dengan rata-rata tertinggi adalah {topLabel} ({topValue}), sedangkan terendah adalah {lowLabel} ({lowValue}).',
+        singleCategory: 'Data hanya memiliki 1 kategori: {label} ({value}).',
+        allEqual: 'Semua {count} kategori memiliki nilai yang sama ({value}).',
+        empty: 'Belum ada cukup data untuk menghasilkan ringkasan otomatis.',
+      },
       qcStatus: {
         clean: 'Data Bersih',
         warning: 'Perlu Cek (Warning)',
@@ -253,9 +281,9 @@ export const translations = {
         },
         valueColumnLabel: 'Kolom Nilai (Sumbu Y)',
         valueColumnHintCount:
-          'Tidak diperlukan saat metode hitung = Jumlah Baris (Count).',
+          'Terkunci saat metode = Jumlah Baris (Count). Ubah ke Total (Sum), Rata-rata, Min, atau Max untuk memilih kolom nilai.',
         noNumericColumnsHint:
-          'Dataset ini tidak memiliki kolom numerik untuk Total (Sum) atau Rata-rata (Average).',
+          'Tidak ada kolom angka yang dapat dihitung untuk metode ini.',
         xAxisLabel: 'Label Sumbu X (Opsional)',
         yAxisLabel: 'Label Sumbu Y (Opsional)',
         axisLabelHint:
@@ -321,6 +349,20 @@ export const translations = {
         after: 'After',
         source: 'Sumber',
       },
+      beforeAfterCard: {
+        title: 'Ringkasan Sebelum vs Sesudah (Siap Unduh)',
+        statusReady: 'Siap Unduh',
+        statusUpdated: '{count} perubahan diterapkan',
+        statusOriginal: 'Belum ada perubahan',
+        healthScoreLabel: 'Skor Kesehatan Data',
+        rowsLabel: 'Jumlah Baris',
+        totalIssuesLabel: 'Total Masalah',
+        unchangedLabel: 'Tetap',
+        rowsRemovedLabel: '-{count} duplikat',
+        issuesFixedLabel: '-{count} teratasi',
+        issuesAddedLabel: '+{count} baru',
+        issuesZeroLabel: '0 tersisa',
+      },
     },
     kpi: {
       healthScoreLabel: 'Data Health Score',
@@ -332,6 +374,13 @@ export const translations = {
       readinessTarget: 'Target siap analisis: ≥ 90% (patokan operasional)',
       readinessGap: 'Kurang {gap}% lagi untuk mencapai target siap analisis',
       readinessMet: 'Target kelayakan operasional ≥ 90% tercapai',
+      reasonReady:
+        'Data sudah memenuhi target kualitas (≥ {target}%). Siap digunakan untuk analisis atau export.',
+      reasonNotReadyPrefix: 'Belum layak karena ditemukan {reasons}.',
+      reasonConjunction: 'dan',
+      reasonMissing: '{count} data kosong',
+      reasonDuplicates: '{count} baris duplikat',
+      reasonFormatAnomalies: '{count} anomali format',
       recommendedActionTitle: 'Langkah Disarankan',
       adviceNotReadyAutoFix:
         "Klik '1-Click Auto-Fix' untuk membereskan format & duplikat secara cepat, atau langsung klik sel di tabel untuk edit manual.",
@@ -505,12 +554,98 @@ export const translations = {
         'Penulisan teks tidak konsisten atau terdapat spasi ganda (disarankan: "{expected}").',
     },
     errors: {
+      uploadFailedTitle: 'Upload File Gagal',
       unsupportedFormat:
-        'Format file tidak didukung. Harap unggah file berformat .csv, .xlsx, atau .xls.',
+        'Format file tidak didukung. Harap unggah file .csv atau .xlsx.',
+      fileTooLarge:
+        'Ukuran file melebihi 20 MB. Gunakan file yang lebih kecil agar browser tidak lambat.',
       emptyFile:
-        'File tidak memiliki baris data. Pastikan file CSV atau sheet pertama Excel memiliki header dan data.',
+        'Gagal membaca file. Pastikan file tidak rusak, tidak dikunci password, dan baris pertama berisi nama kolom.',
       parseError:
-        'Gagal membaca file. Pastikan file tidak rusak dan berformat CSV atau Excel yang valid.',
+        'Gagal membaca file. Pastikan file tidak rusak, tidak dikunci password, dan baris pertama berisi nama kolom.',
+      autoFixFailedTitle: '1-Click Auto-Fix Gagal',
+      autoFixFailedMessage:
+        'Terjadi kesalahan saat membersihkan data secara otomatis. Silakan coba lagi atau periksa isi tabel.',
+      exportFailedTitle: 'Export Data Gagal',
+      exportFailedMessage:
+        'Gagal mengekspor file {format}. Pastikan browser mengizinkan unduhan lalu coba lagi.',
+      exportPngFailedTitle: 'Unduh Grafik Gagal',
+      exportPngFailedMessage:
+        'Gagal membuat gambar PNG dari grafik ini. Silakan coba lagi.',
+      chartWarningTitle: 'Kolom Angka Tidak Tersedia',
+      noNumericForAggregation:
+        'Tidak ada kolom angka yang dapat dihitung untuk metode ini.',
+    },
+    errorBoundary: {
+      title: 'Terjadi Kesalahan Teknis',
+      description:
+        'Aplikasi mengalami kendala tak terduga saat memproses tampilan ini. Data asli di perangkat Anda tetap aman.',
+      reloadButton: 'Muat Ulang Aplikasi',
+      detailsToggleShow: 'Lihat Detail Teknis',
+      detailsToggleHide: 'Sembunyikan Detail Teknis',
+      unknownError: 'Terjadi kesalahan runtime yang tidak diketahui.',
+    },
+    onboarding: {
+      triggerLabel: 'Panduan',
+      triggerTooltip: 'Buka panduan interaktif DataCare',
+      triggerAriaLabel: 'Buka panduan interaktif (Onboarding Tour)',
+      closeAriaLabel: 'Tutup panduan',
+      skipButton: 'Lewati',
+      backButton: 'Kembali',
+      nextButton: 'Lanjut',
+      finishButton: 'Selesai',
+      steps: {
+        upload: {
+          title: 'Area Upload & Preset Cepat',
+          description:
+            'Unggah file CSV atau Excel Anda di sini—semua diproses 100% lokal di browser agar privasi tetap terjaga. Anda juga bisa langsung mencoba lewat Preset Dataset Cepat di sidebar.',
+        },
+        healthScore: {
+          title: 'Data Health Score & Target',
+          description:
+            'Pantau skor kesehatan data Anda, alasan utama di balik status kelayakan, serta patokan target kualitas operasional (≥ 90%).',
+        },
+        businessImpact: {
+          title: 'Business Impact Estimator',
+          description:
+            'Lihat estimasi dampak bisnis akibat data kotor—memisahkan fakta data, perkiraan nilai terdampak, dan rekomendasi tindakan operasional.',
+        },
+        autoFixExport: {
+          title: '1-Click Auto-Fix & Export Data Bersih',
+          description:
+            'Klik 1-Click Auto-Fix untuk membersihkan duplikat, spasi, dan format standar otomatis, lalu unduh hasilnya ke CSV atau Excel 2-sheet lewat tombol Export Data Bersih.',
+        },
+        beforeAfter: {
+          title: 'Ringkasan Sebelum vs Sesudah',
+          description:
+            'Bandingkan skor kesehatan data, jumlah baris, dan total masalah sebelum dan sesudah pembersihan secara real-time sebelum Anda mengunduh file.',
+        },
+        auditTable: {
+          title: 'Tabel Audit & Edit Manual',
+          description:
+            'Tinjau sel bermasalah yang ditandai warna merah/kuning, filter baris bermasalah, atau klik langsung sel mana pun untuk edit manual secara instan.',
+        },
+        auditTrail: {
+          title: 'QC Audit Trail',
+          description:
+            'Buka panel QC Audit Trail untuk melacak seluruh riwayat perubahan data (Before vs After), baik dari Auto-Fix maupun edit manual.',
+        },
+        miniBi: {
+          title: 'Mini-BI Dashboard',
+          description:
+            'Grafik interaktif langsung terbentuk otomatis dari dataset aktif dan ikut ter-update real-time setiap kali data dibersihkan.',
+        },
+        autoInsightAddChart: {
+          title: 'Auto-Insight & Tambah Grafik',
+          description:
+            'Baca temuan utama otomatis pada kotak Auto-Insight di bawah tiap grafik, lalu klik "+ Tambah Grafik" di kanan atas untuk membuat dan mengunduh grafik kustom siap presentasi.',
+        },
+        history: {
+          title: 'Riwayat Sesi Pekerjaan',
+          description:
+            'Klik tombol Riwayat di sidebar kapan saja untuk membuka kembali hingga 10 sesi pembersihan dan grafik terbaru yang tersimpan otomatis hingga 30 hari di browser.',
+        },
+      },
     },
     presets: {
       'ecommerce-sku': {
@@ -570,13 +705,13 @@ export const translations = {
       logoutButton: 'Logout',
     },
     auth: {
-      heroHeadline: 'Instant Data Quality Control & Mini-BI in Your Browser',
+      heroHeadline: 'Clean Messy Excel & CSV Files in 1 Click',
       heroDescription:
-        'Automatically audit CSV/Excel anomalies, clean datasets in one click, estimate business impact, and build presentation-ready visuals.',
+        'Automatically detect missing values, duplicates, and format errors—clean instantly, estimate business impact, and turn data into presentation-ready charts.',
       heroHighlights: [
-        'Automated QC validation with Data Health Score & ≥ 90% benchmark',
-        'Business Impact Estimator & full QC Audit Trail (Before vs After)',
-        'Interactive Mini-BI Dashboard + Clean CSV & 2-sheet Excel export',
+        'Instant Data Health Check: See your data quality score and exact error locations immediately.',
+        '1-Click Auto-Fix: Fix standard errors automatically with a full change log (Audit Trail).',
+        'Instant Charts & Export: Generate a Mini-BI Dashboard and download clean CSV/Excel files.',
       ],
       localPrivacyBadge: '100% Client-Side • Your Data Stays in Browser',
       loginTab: 'Sign In',
@@ -600,7 +735,8 @@ export const translations = {
       registerSubmitButton: 'Create Account',
       orDivider: 'or',
       demoButton: 'Try Instantly (Demo Mode)',
-      demoHint: 'Jump straight into the workspace without creating an account.',
+      demoHint:
+        'Instant access without an account using sample data or your own file. Sign up locally only if you want to save session history in your browser.',
       demoBadge: 'Demo Mode',
       logoutButton: 'Logout',
       logoutAriaLabel: 'Log out of DataCare session',
@@ -693,6 +829,23 @@ export const translations = {
     loadingFile: 'Reading file...',
     specEncoding: 'FORMAT: .CSV · .XLSX · .XLS · AUTO SHEET 1',
     privacyNote: 'Private by design with zero server uploads',
+    formatGuide: {
+      title: 'Data Format Guide (For Best Results)',
+      items: [
+        {
+          label: 'Supported formats',
+          text: '.csv or .xlsx (recommended max 20 MB / 50,000 rows).',
+        },
+        {
+          label: 'Table structure',
+          text: 'First row must contain column names (headers) with no merged cells.',
+        },
+        {
+          label: 'Fixed automatically by 1-Click Auto-Fix',
+          text: 'Exact duplicates, extra spaces, inconsistent capitalization, and standard date/number formats.',
+        },
+      ],
+    },
     qcInfoTitle: 'What Does DataCare Check?',
     qcModuleBadge: '4 MODULES',
     datasetSourcePreset: 'Preset Dataset',
@@ -752,6 +905,16 @@ export const translations = {
       emptyCategory: '(Empty)',
       othersCategory: 'Others',
       noChartData: 'Not enough valid data to render this chart.',
+      autoInsight: {
+        label: 'Auto-Insight',
+        withShare:
+          'Highest category is {topLabel} ({topValue} / {topPercent}% of total), while the lowest is {lowLabel} ({lowValue}).',
+        withoutShare:
+          'Highest average category is {topLabel} ({topValue}), while the lowest is {lowLabel} ({lowValue}).',
+        singleCategory: 'Data only contains 1 category: {label} ({value}).',
+        allEqual: 'All {count} categories have the same value ({value}).',
+        empty: 'Not enough data yet to generate an automatic insight.',
+      },
       qcStatus: {
         clean: 'Clean Rows',
         warning: 'Warnings Only',
@@ -799,9 +962,9 @@ export const translations = {
         },
         valueColumnLabel: 'Value Column (Y-Axis)',
         valueColumnHintCount:
-          'Not needed when aggregation is set to Row Count.',
+          'Locked when method = Count. Switch to Sum, Average, Min, or Max to select a value column.',
         noNumericColumnsHint:
-          'This dataset has no numeric columns available for Sum or Average.',
+          'No numeric columns available for this calculation method.',
         xAxisLabel: 'X-Axis Label (Optional)',
         yAxisLabel: 'Y-Axis Label (Optional)',
         axisLabelHint:
@@ -867,6 +1030,20 @@ export const translations = {
         after: 'After',
         source: 'Source',
       },
+      beforeAfterCard: {
+        title: 'Before vs After Summary (Ready to Download)',
+        statusReady: 'Ready to Download',
+        statusUpdated: '{count} changes applied',
+        statusOriginal: 'No changes yet',
+        healthScoreLabel: 'Data Health Score',
+        rowsLabel: 'Total Rows',
+        totalIssuesLabel: 'Total Issues',
+        unchangedLabel: 'Unchanged',
+        rowsRemovedLabel: '-{count} duplicates',
+        issuesFixedLabel: '-{count} resolved',
+        issuesAddedLabel: '+{count} new',
+        issuesZeroLabel: '0 remaining',
+      },
     },
     kpi: {
       healthScoreLabel: 'Data Health Score',
@@ -878,6 +1055,16 @@ export const translations = {
       readinessTarget: 'Analysis-ready target: ≥ 90% (operational benchmark)',
       readinessGap: '{gap}% more needed to reach the analysis-ready target',
       readinessMet: 'Operational readiness target ≥ 90% achieved',
+      reasonReady:
+        'Data meets the quality target (≥ {target}%). Ready for analysis or export.',
+      reasonNotReadyPrefix: 'Not ready due to {reasons}.',
+      reasonConjunction: 'and',
+      reasonMissing: '{count} missing values',
+      reasonMissingSingular: '{count} missing value',
+      reasonDuplicates: '{count} duplicate rows',
+      reasonDuplicatesSingular: '{count} duplicate row',
+      reasonFormatAnomalies: '{count} format anomalies',
+      reasonFormatAnomaliesSingular: '{count} format anomaly',
       recommendedActionTitle: 'Recommended Next Step',
       adviceNotReadyAutoFix:
         "Click '1-Click Auto-Fix' to quickly resolve formatting & duplicates, or click any cell in the table to edit manually.",
@@ -1049,12 +1236,98 @@ export const translations = {
         'Inconsistent casing or double spacing (suggested: "{expected}").',
     },
     errors: {
+      uploadFailedTitle: 'File Upload Failed',
       unsupportedFormat:
-        'Unsupported file format. Please upload a .csv, .xlsx, or .xls file.',
+        'Unsupported file format. Please upload a .csv or .xlsx file.',
+      fileTooLarge:
+        'File size exceeds 20 MB. Please use a smaller file to prevent browser slowdown.',
       emptyFile:
-        'The file has no data rows. Make sure your CSV or first Excel sheet includes headers and rows.',
+        'Failed to read file. Ensure the file is not corrupted, not password-protected, and the first row contains column headers.',
       parseError:
-        'Failed to read the file. Please make sure it is a valid, uncorrupted CSV or Excel file.',
+        'Failed to read file. Ensure the file is not corrupted, not password-protected, and the first row contains column headers.',
+      autoFixFailedTitle: '1-Click Auto-Fix Failed',
+      autoFixFailedMessage:
+        'An error occurred while automatically cleaning your data. Please try again or review the table.',
+      exportFailedTitle: 'Data Export Failed',
+      exportFailedMessage:
+        'Failed to export the {format} file. Make sure downloads are allowed in your browser and try again.',
+      exportPngFailedTitle: 'Chart Download Failed',
+      exportPngFailedMessage:
+        'Failed to generate a PNG image from this chart. Please try again.',
+      chartWarningTitle: 'No Numeric Columns Available',
+      noNumericForAggregation:
+        'No numeric columns available for this calculation method.',
+    },
+    errorBoundary: {
+      title: 'Something Went Wrong',
+      description:
+        'The app encountered an unexpected issue while rendering this view. Your original file on your device remains safe.',
+      reloadButton: 'Reload App',
+      detailsToggleShow: 'Show Technical Details',
+      detailsToggleHide: 'Hide Technical Details',
+      unknownError: 'An unexpected runtime error occurred.',
+    },
+    onboarding: {
+      triggerLabel: 'Tour',
+      triggerTooltip: 'Open interactive DataCare tour',
+      triggerAriaLabel: 'Open interactive onboarding tour',
+      closeAriaLabel: 'Close tour',
+      skipButton: 'Skip',
+      backButton: 'Back',
+      nextButton: 'Next',
+      finishButton: 'Finish',
+      steps: {
+        upload: {
+          title: 'Upload Area & Quick Presets',
+          description:
+            'Upload your CSV or Excel file here—everything runs 100% locally in your browser so your data stays private. Or pick a Quick Dataset Preset from the sidebar.',
+        },
+        healthScore: {
+          title: 'Data Health Score & Target',
+          description:
+            'Monitor your data health score, the main reasons behind its readiness status, and the ≥ 90% operational quality target.',
+        },
+        businessImpact: {
+          title: 'Business Impact Estimator',
+          description:
+            'Review the estimated operational impact of dirty data—clearly separating data facts, value estimates, and recommended business actions.',
+        },
+        autoFixExport: {
+          title: '1-Click Auto-Fix & Export Clean Data',
+          description:
+            'Click 1-Click Auto-Fix to clean duplicates, whitespace, and standard formats automatically, then download clean CSV or 2-sheet Excel files via Export Clean Data.',
+        },
+        beforeAfter: {
+          title: 'Before vs After Summary',
+          description:
+            'Compare your Data Health Score, row count, and total issues before and after cleaning in real time before downloading.',
+        },
+        auditTable: {
+          title: 'QC Audit Table & Inline Edit',
+          description:
+            'Inspect red/amber flagged cells, filter problematic rows, or click any cell directly to edit values inline.',
+        },
+        auditTrail: {
+          title: 'QC Audit Trail',
+          description:
+            'Expand the QC Audit Trail panel to review a full Before vs After change log of every Auto-Fix and manual edit.',
+        },
+        miniBi: {
+          title: 'Mini-BI Dashboard',
+          description:
+            'Interactive charts are generated automatically from your active dataset and stay in sync in real time as you clean your data.',
+        },
+        autoInsightAddChart: {
+          title: 'Auto-Insight & Add Chart',
+          description:
+            'Read automatic key takeaways inside the Auto-Insight box beneath each chart, and click "+ Add Chart" above to customize colors, axes, and export transparent PNGs.',
+        },
+        history: {
+          title: 'Workspace Session History',
+          description:
+            'Click History in the sidebar anytime to reopen up to 10 recent cleaning & chart sessions auto-saved locally for 30 days.',
+        },
+      },
     },
     presets: {
       'ecommerce-sku': {

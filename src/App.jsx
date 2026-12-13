@@ -11,7 +11,9 @@ import {
   FileSpreadsheet,
   GitCompareArrows,
   Globe,
+  HelpCircle,
   History,
+  Info,
   Loader2,
   Lock,
   LogOut,
@@ -35,7 +37,9 @@ import DataCareLogo from './components/DataCareLogo'
 import DataPreviewTable from './components/DataPreviewTable'
 import DemoLimitModal from './components/DemoLimitModal'
 import HistoryModal from './components/HistoryModal'
+import OnboardingTour from './components/OnboardingTour'
 import ProfileModal from './components/ProfileModal'
+import ToastContainer from './components/ToastContainer'
 import { sampleDatasets } from './data/sampleDatasets'
 import { translations } from './data/translations'
 import { autoFixDataset } from './utils/dataCleaner'
@@ -66,6 +70,7 @@ import { detectPrimaryKeyColumn, validateDataset } from './utils/qcValidator'
 const THEME_STORAGE_KEY = 'datacare-theme'
 const LANG_STORAGE_KEY = 'datacare-lang'
 const PROFILE_STORAGE_KEY = 'datacare_user_profile'
+const ONBOARDING_STORAGE_KEY = 'datacare_onboarding_done'
 const AUTOSAVE_DEBOUNCE_MS = 2000
 
 const EMPTY_DASHBOARD_CHARTS = {
@@ -163,17 +168,20 @@ const PRESET_DATASETS = [
   {
     id: 'ecommerce-sku',
     icon: ShoppingBag,
-    iconClasses: 'bg-[#0D9488]/20 text-teal-300 ring-1 ring-[#0D9488]/35',
+    iconClasses:
+      'bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-[#0D9488]/35',
   },
   {
     id: 'data-survei',
     icon: ClipboardList,
-    iconClasses: 'bg-[#2563EB]/20 text-sky-300 ring-1 ring-[#2563EB]/35',
+    iconClasses:
+      'bg-blue-50 text-[#2563EB] ring-1 ring-blue-200/80 dark:bg-[#2563EB]/20 dark:text-sky-300 dark:ring-[#2563EB]/35',
   },
   {
     id: 'hr-pelamar',
     icon: Users,
-    iconClasses: 'bg-[#10B981]/20 text-emerald-300 ring-1 ring-[#10B981]/35',
+    iconClasses:
+      'bg-emerald-50 text-[#059669] ring-1 ring-emerald-200/80 dark:bg-[#10B981]/20 dark:text-emerald-300 dark:ring-[#10B981]/35',
   },
 ]
 
@@ -219,6 +227,12 @@ function App() {
   const [isDragging, setIsDragging] = useState(false)
   const [isLoadingFile, setIsLoadingFile] = useState(false)
   const [errorKey, setErrorKey] = useState(null)
+  const [toasts, setToasts] = useState([])
+  const [workspaceTab, setWorkspaceTab] = useState('qc')
+  const [tourState, setTourState] = useState({
+    isOpen: false,
+    runKey: 0,
+  })
 
   const fileInputRef = useRef(null)
   const dragDepthRef = useRef(0)
@@ -229,6 +243,15 @@ function App() {
   const isDark = storedTheme ? storedTheme === 'dark' : systemDark
   const isDemoMode = Boolean(authSession?.isDemo)
   const t = translations[lang] ?? translations.id
+
+  const dismissToast = useCallback((toastId) => {
+    setToasts((prev) => prev.filter((item) => item.id !== toastId))
+  }, [])
+
+  const pushToast = useCallback((toast) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    setToasts((prev) => [...prev.slice(-3), { id, type: 'error', ...toast }])
+  }, [])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
@@ -450,6 +473,7 @@ function App() {
     setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
     setCleaningFeedback(null)
     setErrorKey(null)
+    setWorkspaceTab('qc')
   }
 
   const handleResumeSession = (session) => {
@@ -550,15 +574,32 @@ function App() {
     setErrorKey(null)
     setIsLoadingFile(true)
 
-    const result = await parseDataFile(file)
-    setIsLoadingFile(false)
+    try {
+      const result = await parseDataFile(file)
+      setIsLoadingFile(false)
 
-    if (result.errorKey) {
-      setErrorKey(result.errorKey)
-      return
+      if (result.errorKey) {
+        setErrorKey(result.errorKey)
+        pushToast({
+          type: 'error',
+          title: t.errors.uploadFailedTitle,
+          message: t.errors[result.errorKey] ?? t.errors.parseError,
+          detail: result.detail,
+        })
+        return
+      }
+
+      loadFreshDataset(result.dataset)
+    } catch (error) {
+      setIsLoadingFile(false)
+      setErrorKey('parseError')
+      pushToast({
+        type: 'error',
+        title: t.errors.uploadFailedTitle,
+        message: t.errors.parseError,
+        detail: error?.message ? String(error.message) : undefined,
+      })
     }
-
-    loadFreshDataset(result.dataset)
   }
 
   const handleFileInputChange = (event) => {
@@ -619,6 +660,7 @@ function App() {
     setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
     setCleaningFeedback(null)
     setErrorKey(null)
+    setWorkspaceTab('qc')
   }
 
   const handleAutoFix = () => {
@@ -629,25 +671,34 @@ function App() {
       return
     }
 
-    const { cleanedRows, stats, changes } = autoFixDataset(activeDataset)
+    try {
+      const { cleanedRows, stats, changes } = autoFixDataset(activeDataset)
 
-    if (stats.totalFixes > 0) {
-      setActiveDataset({
-        ...activeDataset,
-        rows: cleanedRows,
+      if (stats.totalFixes > 0) {
+        setActiveDataset({
+          ...activeDataset,
+          rows: cleanedRows,
+        })
+        setHasModifications(true)
+        if (changes.length > 0) {
+          setAuditLogs((prev) => [...changes, ...prev])
+        }
+        if (isDemoMode) {
+          const nextUsage = incrementDemoUsage('autoFix')
+          setDemoUsage(nextUsage)
+          scheduleDemoCompletionModal(nextUsage)
+        }
+      }
+
+      setCleaningFeedback({ type: 'autofix', stats })
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        title: t.errors.autoFixFailedTitle,
+        message: t.errors.autoFixFailedMessage,
+        detail: error?.message ? String(error.message) : undefined,
       })
-      setHasModifications(true)
-      if (changes.length > 0) {
-        setAuditLogs((prev) => [...changes, ...prev])
-      }
-      if (isDemoMode) {
-        const nextUsage = incrementDemoUsage('autoFix')
-        setDemoUsage(nextUsage)
-        scheduleDemoCompletionModal(nextUsage)
-      }
     }
-
-    setCleaningFeedback({ type: 'autofix', stats })
   }
 
   const handleRestoreOriginal = () => {
@@ -776,11 +827,11 @@ function App() {
     [activeDataset],
   )
 
-  const initialHealthScore = useMemo(
-    () =>
-      originalDataset ? validateDataset(originalDataset).summary.healthScore : null,
+  const initialQcSummary = useMemo(
+    () => (originalDataset ? validateDataset(originalDataset).summary : null),
     [originalDataset],
   )
+  const initialHealthScore = initialQcSummary?.healthScore ?? null
 
   const hasAutoFixableIssues = useMemo(
     () =>
@@ -880,6 +931,172 @@ function App() {
     persistCurrentSession()
   }
 
+  const hasActiveDataset = Boolean(activeDataset)
+  const hasActiveDatasetRef = useRef(hasActiveDataset)
+  useEffect(() => {
+    hasActiveDatasetRef.current = hasActiveDataset
+  }, [hasActiveDataset])
+
+  // Auto-start full 10-step onboarding tour once for first-time users
+  useEffect(() => {
+    if (!authSession) return
+    let isDone = false
+    try {
+      isDone = window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true'
+    } catch {
+      isDone = false
+    }
+    if (isDone) return
+
+    const timer = setTimeout(() => {
+      setTourState((prev) =>
+        prev.isOpen ? prev : { isOpen: true, runKey: prev.runKey + 1 },
+      )
+    }, 380)
+
+    return () => clearTimeout(timer)
+  }, [authSession])
+
+  const handleOpenTour = () => {
+    setTourState((prev) => ({
+      isOpen: true,
+      runKey: prev.runKey + 1,
+    }))
+  }
+
+  const handleCompleteTour = () => {
+    try {
+      window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true')
+    } catch {
+      // Ignore storage errors
+    }
+    setTourState((prev) => ({ ...prev, isOpen: false }))
+  }
+
+  const handleTourStepEnter = useCallback((step) => {
+    if (!step) return
+    if (step.requiresDataset && !hasActiveDatasetRef.current) {
+      const preset = sampleDatasets['ecommerce-sku']
+      if (preset) {
+        if (autoSaveTimerRef.current) {
+          clearTimeout(autoSaveTimerRef.current)
+          autoSaveTimerRef.current = null
+        }
+        const initial = {
+          id: preset.id,
+          fileName: preset.fileName,
+          sourceType: 'preset',
+          format: 'CSV',
+          sheetName: null,
+          columns: preset.columns,
+          rows: cloneRows(preset.rows),
+        }
+        skipNextAutoSaveRef.current = false
+        setCurrentSessionId(isDemoMode ? null : createSessionId())
+        setSaveStatus(isDemoMode ? 'idle' : 'saving')
+        setOriginalDataset({
+          ...initial,
+          rows: cloneRows(initial.rows),
+        })
+        setActiveDataset(initial)
+        setDatasetVersion((prev) => prev + 1)
+        setHasModifications(false)
+        setAuditLogs([])
+        setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
+        setCleaningFeedback(null)
+        setErrorKey(null)
+        hasActiveDatasetRef.current = true
+      }
+    }
+    if (step.targetTab) {
+      setWorkspaceTab(step.targetTab)
+    }
+  }, [isDemoMode])
+
+  const allTourSteps = useMemo(() => {
+    const stepCopy = t.onboarding.steps
+    return [
+      {
+        id: 'upload',
+        selector: '[data-tour="upload-area"], [data-tour="preset-sidebar"]',
+        title: stepCopy.upload.title,
+        description: stepCopy.upload.description,
+        requiresDataset: false,
+      },
+      {
+        id: 'healthScore',
+        selector: '[data-tour="health-score"]',
+        title: stepCopy.healthScore.title,
+        description: stepCopy.healthScore.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'businessImpact',
+        selector: '[data-tour="business-impact"]',
+        title: stepCopy.businessImpact.title,
+        description: stepCopy.businessImpact.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'autoFixExport',
+        selector: '[data-tour="autofix-export"]',
+        title: stepCopy.autoFixExport.title,
+        description: stepCopy.autoFixExport.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'beforeAfter',
+        selector: '[data-tour="before-after"]',
+        title: stepCopy.beforeAfter.title,
+        description: stepCopy.beforeAfter.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'auditTable',
+        selector: '[data-tour="audit-table"]',
+        title: stepCopy.auditTable.title,
+        description: stepCopy.auditTable.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'auditTrail',
+        selector: '[data-tour="audit-trail"]',
+        title: stepCopy.auditTrail.title,
+        description: stepCopy.auditTrail.description,
+        requiresDataset: true,
+        targetTab: 'qc',
+      },
+      {
+        id: 'miniBi',
+        selector: '[data-tour="mini-bi-area"]',
+        title: stepCopy.miniBi.title,
+        description: stepCopy.miniBi.description,
+        requiresDataset: true,
+        targetTab: 'bi',
+      },
+      {
+        id: 'autoInsightAddChart',
+        selector: '[data-tour="bi-auto-insight"], [data-tour="bi-add-chart"]',
+        title: stepCopy.autoInsightAddChart.title,
+        description: stepCopy.autoInsightAddChart.description,
+        requiresDataset: true,
+        targetTab: 'bi',
+      },
+      {
+        id: 'history',
+        selector: '[data-tour="sidebar-history"]',
+        title: stepCopy.history.title,
+        description: stepCopy.history.description,
+        requiresDataset: false,
+      },
+    ]
+  }, [t.onboarding.steps])
+
   const recentSessions = historySessions.slice(0, 3)
 
   if (!authSession) {
@@ -902,38 +1119,38 @@ function App() {
     ''
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-[#F8FAFC] text-[#0F172A] transition-colors duration-200 dark:bg-[#0F172A] dark:text-[#F8FAFC] md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[292px_minmax(0,1fr)]">
+    <div className="grid min-h-dvh w-full max-w-full grid-cols-1 overflow-x-clip bg-[#F4F7FA] text-[#0F172A] transition-colors duration-200 dark:bg-[#090F1E] dark:text-[#F8FAFC] md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[292px_minmax(0,1fr)]">
       {/* Left Sidebar */}
       <aside
         aria-label={t.sidebarAriaLabel}
-        className="flex flex-col border-b border-slate-800 bg-[#0F172A] text-slate-300 transition-colors duration-200 dark:border-slate-800/90 dark:bg-[#0B1120] md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:overscroll-contain md:border-r md:border-b-0"
+        className="flex min-w-0 flex-col border-b border-slate-200 bg-white text-slate-700 shadow-sm transition-colors duration-200 dark:border-slate-800/90 dark:bg-[#0B1120] dark:text-slate-300 dark:shadow-none md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:overscroll-contain md:border-r md:border-b-0"
       >
         {/* Brand & Status */}
-        <div className="border-b border-slate-800/90 px-6 py-6">
+        <div className="border-b border-slate-200 px-4 py-5 transition-colors duration-200 dark:border-slate-800/90 sm:px-6 sm:py-6">
           <button
             type="button"
             onClick={handleResetData}
             aria-label={t.brandHomeAriaLabel}
-            className="group -m-2 flex w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors duration-150 hover:bg-slate-800/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
+            className="group flex w-full cursor-pointer items-center gap-3 rounded-xl px-1.5 py-1.5 text-left transition-colors duration-150 hover:bg-slate-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:hover:bg-slate-800/70"
           >
             <DataCareLogo />
             <div className="min-w-0">
-              <p className="font-heading text-lg font-bold tracking-tight text-white">
+              <p className="font-heading text-lg font-bold tracking-tight text-slate-900 transition-colors duration-200 dark:text-white">
                 Data
-                <span className="text-[#14B8A6] transition-colors group-hover:text-sky-400">
+                <span className="text-[#0D9488] transition-colors group-hover:text-[#2563EB] dark:text-[#14B8A6] dark:group-hover:text-sky-400">
                   Care
                 </span>
               </p>
-              <p className="text-[11px] leading-snug text-slate-400">
+              <p className="text-[11px] leading-snug text-slate-600 transition-colors duration-200 dark:text-slate-400">
                 {t.brandSubtitle}
               </p>
             </div>
           </button>
 
           <div className="mt-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 font-mono text-[11px] font-medium tracking-wide text-[#34D399]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-200/90 bg-teal-50/75 px-2.5 py-1 font-mono text-[11px] font-medium tracking-wide text-[#0F766E] transition-colors duration-200 dark:border-[#10B981]/30 dark:bg-[#10B981]/10 dark:text-[#34D399]">
               <span
-                className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
+                className="h-1.5 w-1.5 rounded-full bg-[#0D9488] dark:bg-[#10B981]"
                 aria-hidden="true"
               />
               {t.statusBadge}
@@ -951,7 +1168,7 @@ function App() {
                   ? `${userProfile.name} · ${userProfile.role}`
                   : t.profile.editProfileAriaLabel
               }
-              className="group flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-800/55 px-2.5 py-2 text-left transition-all duration-150 hover:border-[#0D9488]/60 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
+              className="group flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-left transition-all duration-150 hover:border-[#0D9488]/60 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-slate-800 dark:bg-slate-800/55 dark:hover:border-[#0D9488]/60 dark:hover:bg-slate-800"
             >
               <div className="flex min-w-0 items-center gap-2">
                 {displayProfileName ? (
@@ -964,30 +1181,30 @@ function App() {
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-400 ring-1 ring-slate-700 transition-colors group-hover:text-teal-300"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#0D9488] ring-1 ring-slate-200 transition-colors group-hover:text-[#0F766E] dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700 dark:group-hover:text-teal-300"
                   >
                     <User className="h-3.5 w-3.5" />
                   </span>
                 )}
 
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-100">
+                  <p className="truncate text-xs font-semibold text-slate-600 dark:text-slate-200">
                     {t.profile.greetingPrefix}{' '}
-                    <span className="text-white">
+                    <span className="text-slate-900 dark:text-white">
                       {displayProfileName || t.profile.guestName}
                     </span>
                   </p>
                   {userProfile?.role ? (
-                    <p className="truncate text-[11px] text-slate-400">
+                    <p className="truncate text-[11px] text-slate-600 dark:text-slate-400">
                       {userProfile.role}
                     </p>
                   ) : authSession.isDemo ? (
-                    <p className="truncate text-[11px] font-medium text-sky-300">
+                    <p className="truncate text-[11px] font-medium text-[#2563EB] dark:text-sky-300">
                       {t.auth.demoBadge}
                     </p>
                   ) : (
                     !displayProfileName && (
-                      <p className="truncate text-[11px] font-medium text-teal-400/90 group-hover:text-teal-300">
+                      <p className="truncate text-[11px] font-medium text-[#0D9488] group-hover:text-[#0F766E] dark:text-teal-400/90 dark:group-hover:text-teal-300">
                         {t.profile.setNameCta}
                       </p>
                     )
@@ -996,7 +1213,7 @@ function App() {
               </div>
 
               <Pencil
-                className="h-3.5 w-3.5 shrink-0 text-slate-500 opacity-60 transition-all duration-150 group-hover:text-teal-300 group-hover:opacity-100"
+                className="h-3.5 w-3.5 shrink-0 text-slate-500 opacity-75 transition-all duration-150 group-hover:text-[#0D9488] group-hover:opacity-100 dark:text-slate-500 dark:opacity-60 dark:group-hover:text-teal-300"
                 aria-hidden="true"
               />
             </button>
@@ -1004,17 +1221,21 @@ function App() {
             {/* History Drawer Button */}
             <button
               type="button"
+              data-tour="sidebar-history"
               onClick={() => setIsHistoryModalOpen(true)}
               aria-label={t.history.openAriaLabel}
               title={t.history.openAriaLabel}
-              className="relative inline-flex h-[46px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-800 bg-slate-800/55 px-2.5 text-slate-300 transition-all duration-150 hover:border-teal-500/55 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
+              className="relative inline-flex h-[46px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-slate-700 transition-all duration-150 hover:border-[#0D9488]/60 hover:bg-teal-50/40 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-slate-800 dark:bg-slate-800/55 dark:text-slate-300 dark:hover:border-teal-500/55 dark:hover:bg-slate-800 dark:hover:text-white"
             >
-              <History className="h-4 w-4 text-teal-400" aria-hidden="true" />
+              <History
+                className="h-4 w-4 text-[#0D9488] dark:text-teal-400"
+                aria-hidden="true"
+              />
               <span className="text-[10px] leading-none font-semibold">
                 {t.history.buttonLabel}
               </span>
               {!isDemoMode && historySessions.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D9488] px-1 font-mono text-[10px] font-semibold text-white tabular-nums ring-2 ring-[#0F172A]">
+                <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0D9488] px-1 font-mono text-[10px] font-semibold text-white tabular-nums ring-2 ring-white dark:ring-[#0B1120]">
                   {historySessions.length}
                 </span>
               )}
@@ -1024,17 +1245,18 @@ function App() {
 
         {/* Preset Menu */}
         <nav
+          data-tour="preset-sidebar"
           aria-labelledby="preset-nav-heading"
-          className="flex-1 px-4 py-6"
+          className="flex-1 px-4 py-5 sm:py-6"
         >
           <div className="mb-3 flex items-center justify-between px-2">
             <h2
               id="preset-nav-heading"
-              className="font-heading text-xs font-semibold tracking-wide text-slate-400"
+              className="font-heading text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-400"
             >
               {t.presetsHeading}
             </h2>
-            <span className="font-mono text-[11px] text-slate-500">
+            <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-500">
               {PRESET_DATASETS.length}
             </span>
           </div>
@@ -1052,8 +1274,8 @@ function App() {
                     aria-current={isActive ? 'true' : undefined}
                     className={`group flex w-full cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] ${
                       isActive
-                        ? 'border-[#0D9488]/80 bg-[#0D9488]/15 ring-1 ring-[#0D9488]/30'
-                        : 'border-transparent bg-slate-800/45 hover:border-slate-700/80 hover:bg-slate-800/90'
+                        ? 'border-[#0D9488] bg-teal-50/75 ring-1 ring-[#0D9488]/25 dark:border-[#0D9488]/80 dark:bg-[#0D9488]/15 dark:ring-[#0D9488]/30'
+                        : 'border-slate-200 bg-slate-50 hover:border-[#0D9488]/50 hover:bg-teal-50/40 dark:border-transparent dark:bg-slate-800/45 dark:hover:border-slate-700/80 dark:hover:bg-slate-800/90'
                     }`}
                   >
                     <span
@@ -1066,21 +1288,23 @@ function App() {
                         <span
                           className={`font-heading block truncate text-sm font-semibold transition-colors ${
                             isActive
-                              ? 'text-white'
-                              : 'text-slate-100 group-hover:text-white'
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-slate-800 group-hover:text-slate-900 dark:text-slate-100 dark:group-hover:text-white'
                           }`}
                         >
                           {presetCopy.label}
                         </span>
                         {isActive && (
-                          <span className="shrink-0 rounded-md bg-[#0D9488]/25 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-teal-300 ring-1 ring-teal-400/30">
+                          <span className="shrink-0 rounded-md bg-[#0D9488]/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0F766E] ring-1 ring-[#0D9488]/30 dark:bg-[#0D9488]/25 dark:text-teal-300 dark:ring-teal-400/30">
                             {t.activePresetBadge}
                           </span>
                         )}
                       </span>
                       <span
                         className={`mt-1 block whitespace-normal text-xs leading-snug ${
-                          isActive ? 'text-slate-300' : 'text-slate-400'
+                          isActive
+                            ? 'text-slate-700 dark:text-slate-300'
+                            : 'text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {presetCopy.description}
@@ -1088,7 +1312,7 @@ function App() {
                     </span>
                     {!isActive && (
                       <ChevronRight
-                        className="h-4 w-4 shrink-0 self-center text-slate-500 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-teal-400"
+                        className="h-4 w-4 shrink-0 self-center text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#0D9488] dark:text-slate-500 dark:group-hover:text-teal-400"
                         aria-hidden="true"
                       />
                     )}
@@ -1100,10 +1324,10 @@ function App() {
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="mt-auto border-t border-slate-800/90 px-6 py-4">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+        <div className="mt-auto border-t border-slate-200 px-4 py-3.5 transition-colors duration-200 dark:border-slate-800/90 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <Lock
-              className="h-3.5 w-3.5 shrink-0 text-teal-400"
+              className="h-3.5 w-3.5 shrink-0 text-[#0D9488] dark:text-teal-400"
               aria-hidden="true"
             />
             <span>{t.sidebarFooter}</span>
@@ -1112,12 +1336,12 @@ function App() {
       </aside>
 
       {/* Main Right Canvas */}
-      <main className="bg-datacare-glow flex min-w-0 flex-col bg-[#F8FAFC] px-6 py-8 transition-colors duration-200 dark:bg-[#0F172A] sm:px-10 sm:py-10 lg:px-10 lg:py-10 xl:px-14">
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7">
+      <main className="bg-datacare-glow flex min-w-0 flex-col bg-[#F4F7FA] px-3.5 py-5 transition-colors duration-200 dark:bg-[#090F1E] sm:px-8 sm:py-8 lg:px-10 lg:py-10 xl:px-14">
+        <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-1 flex-col gap-5 sm:gap-7">
           {/* Top Bar with Auto-Save Status, Language & Theme Switches */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <p className="font-mono text-xs font-medium tracking-wide text-[#0D9488] dark:text-teal-400">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <p className="font-mono text-[11px] font-medium tracking-wide break-words text-[#0D9488] dark:text-teal-400 sm:text-xs">
                 {t.workspaceEyebrow}
               </p>
 
@@ -1163,11 +1387,28 @@ function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* Onboarding Tour Reopen Button (?) */}
+              <button
+                type="button"
+                onClick={handleOpenTour}
+                aria-label={t.onboarding.triggerAriaLabel}
+                title={t.onboarding.triggerTooltip}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-[#0D9488]/50 hover:bg-teal-50/50 hover:text-[#0D9488] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-white/12 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:bg-slate-800 dark:hover:text-teal-300 sm:px-3"
+              >
+                <HelpCircle
+                  className="h-4 w-4 text-[#0D9488] dark:text-teal-400"
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">
+                  {t.onboarding.triggerLabel}
+                </span>
+              </button>
+
               {/* Language Switcher */}
               <div
                 role="group"
                 aria-label={t.languageSwitcherLabel}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-xs transition-colors duration-150 dark:border-slate-700 dark:bg-[#1E293B]"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200/95 bg-white p-1 shadow-xs transition-colors duration-150 dark:border-white/12 dark:bg-[#1E293B]"
               >
                 <Globe
                   className="mr-0.5 ml-1.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400"
@@ -1209,7 +1450,7 @@ function App() {
               <button
                 type="button"
                 onClick={handleToggleTheme}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-[#0D9488]/50 hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-slate-700 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:bg-slate-800"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-[#0D9488]/50 hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-white/12 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:bg-slate-800 sm:gap-2 sm:px-3.5"
               >
                 {isDark ? (
                   <>
@@ -1236,7 +1477,7 @@ function App() {
                 onClick={handleLogout}
                 aria-label={t.auth.logoutAriaLabel}
                 title={t.auth.logoutAriaLabel}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 dark:border-slate-700 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-rose-500/50 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200/95 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 dark:border-white/12 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-rose-500/50 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 sm:px-3"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.auth.logoutButton}</span>
@@ -1248,7 +1489,7 @@ function App() {
           {isDemoMode && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200/90 bg-gradient-to-r from-teal-50/90 via-sky-50/80 to-white px-4 py-2.5 shadow-xs dark:border-slate-700/80 dark:from-[#1E293B]/85 dark:via-[#1E293B]/70 dark:to-[#1E293B]/85"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200/90 bg-gradient-to-r from-teal-50/95 via-sky-50/90 to-white px-4 py-2.5 shadow-sm shadow-slate-900/[0.03] dark:border-white/12 dark:from-[#1E293B] dark:via-[#1E293B]/95 dark:to-[#1E293B]"
             >
               <div className="flex flex-wrap items-center gap-2.5 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-md bg-[#0D9488] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
@@ -1294,6 +1535,7 @@ function App() {
               displayName={activeDatasetDisplayName}
               hasModifications={hasModifications}
               auditLogs={auditLogs}
+              initialQcSummary={initialQcSummary}
               initialHealthScore={initialHealthScore}
               cleaningFeedback={cleaningFeedback}
               defaultChartOverrides={dashboardCharts.defaultOverrides}
@@ -1313,25 +1555,29 @@ function App() {
               onResetCharts={handleResetCharts}
               onCheckDownloadAllowed={handleCheckDownloadAllowed}
               onDownloadCompleted={handleDownloadCompleted}
+              onNotifyToast={pushToast}
+              activeTab={workspaceTab}
+              onTabChange={setWorkspaceTab}
             />
           ) : (
-            <div className="my-auto flex flex-col gap-8">
+            <div className="my-auto flex min-w-0 flex-col gap-6 sm:gap-8">
               {/* Welcome Header */}
-              <header className="space-y-2.5">
+              <header className="space-y-2">
                 <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
                   {t.welcomeTitle}
                 </h1>
-                <p className="max-w-2xl text-sm text-pretty text-slate-600 dark:text-slate-300/85 sm:text-base">
+                <p className="max-w-2xl text-sm text-pretty text-slate-700 dark:text-slate-300 sm:text-base">
                   {t.welcomeDescription}
                 </p>
               </header>
 
               {/* Asymmetric 7:5 Bento Grid */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="grid min-w-0 grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
                 {/* Left Bento Card: Compact CSV / Excel Upload (7 cols) */}
                 <section
+                  data-tour="upload-area"
                   aria-labelledby="upload-card-heading"
-                  className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] lg:col-span-7 sm:p-7"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-white p-5 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 lg:col-span-7 sm:p-7"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1342,7 +1588,7 @@ function App() {
                         >
                           {t.uploadTitle}
                         </h2>
-                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                           {t.uploadSubtitle}
                         </p>
                       </div>
@@ -1378,7 +1624,7 @@ function App() {
                       className={`mt-5 flex flex-col items-center justify-center rounded-xl border border-dashed px-5 py-9 text-center transition-colors duration-200 ${
                         isDragging
                           ? 'border-[#0D9488] bg-teal-50/70 dark:border-teal-400 dark:bg-teal-950/50'
-                          : 'border-slate-300 bg-[#F8FAFC] hover:border-[#0D9488]/70 hover:bg-teal-50/30 dark:border-slate-700 dark:bg-[#0F172A]/60 dark:hover:border-teal-400/70 dark:hover:bg-teal-950/30'
+                          : 'border-slate-300 bg-slate-50 hover:border-[#0D9488]/70 hover:bg-teal-50/35 dark:border-white/15 dark:bg-[#0F172A]/85 dark:hover:border-teal-400/70 dark:hover:bg-teal-950/35'
                       }`}
                     >
                       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-400/25">
@@ -1388,7 +1634,7 @@ function App() {
                       <p className="font-heading mt-4 text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                         {isDragging ? t.dropActivePrompt : t.dropTitle}
                       </p>
-                      <p className="mt-1 max-w-sm text-xs text-pretty text-slate-600 dark:text-slate-300/80">
+                      <p className="mt-1 max-w-sm text-xs text-pretty text-slate-600 dark:text-slate-300">
                         {t.dropDescription}
                       </p>
 
@@ -1430,11 +1676,46 @@ function App() {
                         </button>
                       </div>
                     )}
+                    {/* Compact Data Format Guide Info Box */}
+                    <div
+                      aria-labelledby="format-guide-heading"
+                      className="mt-4 rounded-xl border border-slate-200/95 bg-slate-50 px-4 py-3.5 text-xs transition-colors duration-200 dark:border-white/10 dark:bg-[#0F172A]/85"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Info
+                          className="h-3.5 w-3.5 shrink-0 text-[#0D9488] dark:text-teal-400"
+                          aria-hidden="true"
+                        />
+                        <h3
+                          id="format-guide-heading"
+                          className="font-heading text-xs font-semibold text-[#0F172A] dark:text-slate-100"
+                        >
+                          {t.formatGuide.title}
+                        </h3>
+                      </div>
+
+                      <ul className="mt-2 space-y-1.5 pl-0.5 text-[11.5px] leading-relaxed text-slate-700 dark:text-slate-300">
+                        {t.formatGuide.items.map((item) => (
+                          <li key={item.label} className="flex items-start gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-500 dark:bg-slate-400"
+                            />
+                            <span className="text-pretty">
+                              <strong className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                {item.label}:
+                              </strong>{' '}
+                              {item.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
                   {/* Compact Spec Strip */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-4 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-400">
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
+                    <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                       {t.specEncoding}
                     </span>
                     <span className="font-medium text-[#0D9488] dark:text-teal-400">
@@ -1446,7 +1727,7 @@ function App() {
                 {/* Right Bento Card: QC Capabilities Info Panel (5 cols) */}
                 <section
                   aria-labelledby="qc-info-heading"
-                  className="flex flex-col rounded-2xl border border-[#E2E8F0] border-t-2 border-t-[#0D9488] bg-gradient-to-b from-[#0D9488]/[0.04] via-white to-white p-6 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:border-t-teal-400 dark:from-[#0D9488]/12 dark:via-[#1E293B] dark:to-[#1E293B] lg:col-span-5"
+                  className="flex flex-col rounded-2xl border border-slate-200/95 border-t-2 border-t-[#0D9488] bg-gradient-to-b from-[#0D9488]/[0.05] via-white to-white p-5 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:border-t-teal-400 dark:from-[#0D9488]/12 dark:via-[#1E293B] dark:to-[#1E293B] dark:shadow-md dark:shadow-black/25 lg:col-span-5 sm:p-6"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h2
@@ -1472,7 +1753,7 @@ function App() {
                             <p className="font-heading text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                               {capabilityCopy.title}
                             </p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300/80">
+                            <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                               {capabilityCopy.detail}
                             </p>
                           </div>
@@ -1487,7 +1768,7 @@ function App() {
               {!isDemoMode && recentSessions.length > 0 && (
                 <section
                   aria-labelledby="recent-work-heading"
-                  className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]"
+                  className="rounded-2xl border border-slate-200/95 bg-white p-5 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:p-6"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -1501,7 +1782,7 @@ function App() {
                         >
                           {t.history.recentHeading}
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
                           {t.history.recentSubtitle}
                         </p>
                       </div>
@@ -1671,6 +1952,23 @@ function App() {
           copy={t.auth.demo}
           onClose={() => setDemoLimitReason(null)}
           onGoToAuth={handleLogout}
+        />
+      )}
+
+      <ToastContainer
+        toasts={toasts}
+        dismissLabel={t.dismissErrorLabel}
+        onDismiss={dismissToast}
+      />
+
+      {tourState.isOpen && (
+        <OnboardingTour
+          key={tourState.runKey}
+          steps={allTourSteps}
+          copy={t.onboarding}
+          onStepEnter={handleTourStepEnter}
+          onFinish={handleCompleteTour}
+          onSkip={handleCompleteTour}
         />
       )}
     </div>

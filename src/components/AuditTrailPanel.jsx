@@ -58,8 +58,9 @@ function AuditTrailPanel({
 
   return (
     <section
+      data-tour="audit-trail"
       aria-labelledby="audit-trail-heading"
-      className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]"
+      className="min-w-0 overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25"
     >
       {/* Collapsible Header Button */}
       <button
@@ -68,7 +69,7 @@ function AuditTrailPanel({
         aria-expanded={isOpen}
         aria-controls={contentId}
         aria-label={isOpen ? copy.toggleCollapseLabel : copy.toggleExpandLabel}
-        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0D9488] dark:hover:bg-slate-800/50"
+        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50/80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0D9488] dark:hover:bg-slate-800/50 sm:px-5 sm:py-4"
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30">
@@ -96,7 +97,7 @@ function AuditTrailPanel({
                 )}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               {copy.subtitle}
             </p>
           </div>
@@ -142,16 +143,16 @@ function AuditTrailPanel({
               <p className="font-heading mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {copy.emptyTitle}
               </p>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-pretty text-slate-500 dark:text-slate-400">
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-pretty text-slate-600 dark:text-slate-300">
                 {copy.emptyMessage}
               </p>
             </div>
           ) : (
-            <div className="space-y-4 p-5">
+            <div className="space-y-4 p-4 sm:p-5">
               {/* Before vs After Summary Strip */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/75 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-[#0F172A]/85">
+                  <p className="text-[11px] font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
                     {copy.totalChangesLabel}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
@@ -181,8 +182,8 @@ function AuditTrailPanel({
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/75 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/60">
-                  <p className="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-[#0F172A]/85">
+                  <p className="text-[11px] font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
                     {copy.healthScoreCompareLabel}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
@@ -206,7 +207,7 @@ function AuditTrailPanel({
               </div>
 
               {/* Change History Table */}
-              <div className="max-h-80 overflow-auto overscroll-contain rounded-xl border border-slate-200/80 dark:border-slate-800">
+              <div className="max-h-80 w-full max-w-full overflow-x-auto overflow-y-auto overscroll-contain rounded-xl border border-slate-200/80 dark:border-slate-800">
                 <table className="w-full border-separate border-spacing-0 text-left text-xs">
                   <thead>
                     <tr>

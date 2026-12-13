@@ -56,11 +56,12 @@ function BusinessImpactPanel({ impact, hasAutoFixableIssues, lang, t }) {
 
   return (
     <section
+      data-tour="business-impact"
       aria-labelledby="business-impact-heading"
-      className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]"
+      className="min-w-0 rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:p-5"
     >
       {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2E8F0] pb-3.5 dark:border-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-3.5 dark:border-white/10">
         <div className="flex items-center gap-2.5">
           <span
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
@@ -102,9 +103,9 @@ function BusinessImpactPanel({ impact, hasAutoFixableIssues, lang, t }) {
       {/* 3 Credible Pillars: Data Facts | Estimate | Business Action */}
       <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
         {/* Pillar 1: Fakta Data */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/75 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
               <ClipboardCheck
                 className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400"
                 aria-hidden="true"
@@ -141,9 +142,9 @@ function BusinessImpactPanel({ impact, hasAutoFixableIssues, lang, t }) {
         </div>
 
         {/* Pillar 2: Estimasi */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/75 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-slate-600 uppercase dark:text-slate-300">
               <Calculator
                 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
                 aria-hidden="true"
@@ -197,7 +198,7 @@ function BusinessImpactPanel({ impact, hasAutoFixableIssues, lang, t }) {
             )}
           </div>
 
-          <p className="mt-3 flex items-start gap-1.5 border-t border-slate-200/70 pt-2 text-[11px] leading-snug text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <p className="mt-3 flex items-start gap-1.5 border-t border-slate-200 pt-2 text-[11px] leading-snug text-slate-600 dark:border-white/10 dark:text-slate-300">
             <Info
               className="mt-0.5 h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500"
               aria-hidden="true"

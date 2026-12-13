@@ -61,23 +61,24 @@ function AuthPage({
   }
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-[#F8FAFC] text-[#0F172A] transition-colors duration-200 dark:bg-[#0F172A] dark:text-[#F8FAFC] lg:grid-cols-12">
+    <div className="grid min-h-dvh w-full max-w-full grid-cols-1 overflow-x-clip bg-[#F4F7FA] text-[#0F172A] transition-colors duration-200 dark:bg-[#090F1E] dark:text-[#F8FAFC] lg:grid-cols-12">
       {/* Left Brand Showcase Panel (Desktop) */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-slate-800/90 bg-[#0F172A] p-10 text-slate-200 lg:col-span-5 lg:flex xl:p-12">
-        {/* Subtle Teal & Blue Radial Glow */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-slate-200 bg-white p-10 text-slate-800 shadow-sm transition-colors duration-200 dark:border-slate-800/90 dark:bg-[#0F172A] dark:text-slate-200 dark:shadow-none lg:col-span-5 lg:flex xl:p-12">
+        {/* Subtle Teal & Blue Radial Glow (Dark Mode only) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_18%_12%,rgba(13,148,136,0.28),transparent_62%),radial-gradient(ellipse_70%_50%_at_88%_88%,rgba(37,99,235,0.18),transparent_65%)]"
+          className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_80%_55%_at_18%_12%,rgba(13,148,136,0.28),transparent_62%),radial-gradient(ellipse_70%_50%_at_88%_88%,rgba(37,99,235,0.18),transparent_65%)] dark:block"
         />
 
         {/* Brand Logo & Tagline */}
         <div className="relative z-10 flex items-center gap-3.5">
           <DataCareLogo className="h-12 w-12" />
           <div>
-            <p className="font-heading text-2xl font-bold tracking-tight text-white">
-              Data<span className="text-[#14B8A6]">Care</span>
+            <p className="font-heading text-2xl font-bold tracking-tight text-slate-900 transition-colors duration-200 dark:text-white">
+              Data
+              <span className="text-[#0D9488] dark:text-[#14B8A6]">Care</span>
             </p>
-            <p className="text-xs font-medium tracking-wide text-slate-400">
+            <p className="text-xs font-medium tracking-wide text-slate-600 transition-colors duration-200 dark:text-slate-400">
               {t.brandSubtitle}
             </p>
           </div>
@@ -86,19 +87,19 @@ function AuthPage({
         {/* Hero Copy & Value Highlights */}
         <div className="relative z-10 my-auto space-y-6 py-10">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-[#34D399]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-200/90 bg-teal-50/75 px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-[#0D9488] transition-colors duration-200 dark:border-[#10B981]/30 dark:bg-[#10B981]/10 dark:text-[#34D399]">
               <span
-                className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
+                className="h-1.5 w-1.5 rounded-full bg-[#0D9488] dark:bg-[#10B981]"
                 aria-hidden="true"
               />
               {t.statusBadge}
             </span>
 
-            <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-white xl:text-4xl">
+            <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-slate-900 transition-colors duration-200 dark:text-white xl:text-4xl">
               {copy.heroHeadline}
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-pretty text-slate-300">
+            <p className="max-w-md text-sm leading-relaxed text-pretty text-slate-600 transition-colors duration-200 dark:text-slate-300">
               {copy.heroDescription}
             </p>
           </div>
@@ -107,10 +108,10 @@ function AuthPage({
             {copy.heroHighlights.map((highlight) => (
               <li
                 key={highlight}
-                className="flex items-start gap-2.5 text-sm text-slate-200"
+                className="flex items-start gap-2.5 text-sm text-slate-800 transition-colors duration-200 dark:text-slate-200"
               >
                 <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#0D9488] dark:text-[#10B981]"
                   aria-hidden="true"
                 />
                 <span className="leading-snug text-pretty">{highlight}</span>
@@ -120,10 +121,10 @@ function AuthPage({
         </div>
 
         {/* Bottom Local Privacy Strip */}
-        <div className="relative z-10 border-t border-slate-800/90 pt-5">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+        <div className="relative z-10 border-t border-slate-200 pt-5 transition-colors duration-200 dark:border-slate-800/90">
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
             <Lock
-              className="h-3.5 w-3.5 shrink-0 text-[#14B8A6]"
+              className="h-3.5 w-3.5 shrink-0 text-[#0D9488] dark:text-[#14B8A6]"
               aria-hidden="true"
             />
             <span>{copy.localPrivacyBadge}</span>
@@ -132,16 +133,16 @@ function AuthPage({
       </aside>
 
       {/* Right Auth Form Panel */}
-      <main className="bg-datacare-glow flex min-w-0 flex-col justify-between px-5 py-6 sm:px-10 sm:py-8 lg:col-span-7">
+      <main className="bg-datacare-glow flex min-w-0 flex-col justify-between px-4 py-5 sm:px-10 sm:py-8 lg:col-span-7">
         {/* Top Bar: Mobile Brand + Language & Theme Controls */}
-        <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3 lg:max-w-none">
+        <div className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-2.5 lg:max-w-none">
           <div className="flex items-center gap-2.5 lg:hidden">
             <DataCareLogo className="h-9 w-9" />
             <div>
               <p className="font-heading text-base font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                 Data<span className="text-[#0D9488] dark:text-[#14B8A6]">Care</span>
               </p>
-              <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">
                 {t.brandSubtitle}
               </p>
             </div>
@@ -152,7 +153,7 @@ function AuthPage({
             <div
               role="group"
               aria-label={t.languageSwitcherLabel}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1 shadow-xs transition-colors duration-150 dark:border-slate-700 dark:bg-[#1E293B]"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200/95 bg-white p-1 shadow-xs transition-colors duration-150 dark:border-white/12 dark:bg-[#1E293B]"
             >
               <Globe
                 className="mr-0.5 ml-1.5 h-3.5 w-3.5 text-slate-500 dark:text-slate-400"
@@ -194,7 +195,7 @@ function AuthPage({
             <button
               type="button"
               onClick={onToggleTheme}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-[#0D9488]/50 hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-slate-700 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:bg-slate-800"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200/95 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-[#0D9488]/50 hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-white/12 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:bg-slate-800"
             >
               {isDark ? (
                 <>
@@ -215,13 +216,13 @@ function AuthPage({
         </div>
 
         {/* Centered Auth Card */}
-        <div className="mx-auto my-8 w-full max-w-md">
-          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] sm:p-7">
+        <div className="mx-auto my-6 w-full max-w-md sm:my-8">
+          <div className="rounded-2xl border border-slate-200/95 bg-white p-5 shadow-md shadow-slate-900/[0.05] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-xl dark:shadow-black/35 sm:p-7">
             {/* Login / Register Segmented Tabs */}
             <div
               role="tablist"
               aria-label={copy.loginTitle}
-              className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-slate-700 dark:bg-[#0F172A]/75"
+              className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-[#0F172A]/85"
             >
               <button
                 type="button"
@@ -256,7 +257,7 @@ function AuthPage({
               <h2 className="font-heading text-xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                 {isRegister ? copy.registerTitle : copy.loginTitle}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300/80">
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 {isRegister ? copy.registerSubtitle : copy.loginSubtitle}
               </p>
             </div>
@@ -413,12 +414,12 @@ function AuthPage({
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <span>{copy.demoButton}</span>
             </button>
-            <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-2.5 text-center text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300">
               {copy.demoHint}
             </p>
 
             {/* Bottom Mode Switch Link */}
-            <p className="mt-5 border-t border-[#E2E8F0] pt-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+            <p className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
               {isRegister
                 ? copy.switchToLoginPrompt
                 : copy.switchToRegisterPrompt}{' '}
@@ -436,7 +437,7 @@ function AuthPage({
         </div>
 
         {/* Mobile Privacy Note Footer */}
-        <div className="mx-auto flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 lg:invisible">
+        <div className="mx-auto flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 lg:invisible">
           <Lock
             className="h-3 w-3 shrink-0 text-[#0D9488] dark:text-teal-400"
             aria-hidden="true"

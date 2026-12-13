@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx'
 
 const CSV_EXTENSIONS = ['.csv']
 const EXCEL_EXTENSIONS = ['.xlsx', '.xls']
+const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024 // 20 MB
 
 function getFileExtension(fileName) {
   const dotIndex = fileName.lastIndexOf('.')
@@ -22,47 +23,67 @@ function normalizeColumns(rawHeaders) {
 
 function parseCsvFile(file) {
   return new Promise((resolve) => {
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: 'greedy',
-      complete: (results) => {
-        const rawFields = Array.isArray(results.meta?.fields)
-          ? results.meta.fields
-          : []
-        const rawRows = Array.isArray(results.data) ? results.data : []
+    try {
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: 'greedy',
+        complete: (results) => {
+          try {
+            const rawFields = Array.isArray(results.meta?.fields)
+              ? results.meta.fields
+              : []
+            const hasNamedHeader = rawFields.some(
+              (field) => String(field ?? '').trim() !== '',
+            )
+            const rawRows = Array.isArray(results.data) ? results.data : []
 
-        if (rawFields.length === 0 || rawRows.length === 0) {
-          resolve({ errorKey: 'emptyFile' })
-          return
-        }
+            if (!hasNamedHeader || rawFields.length === 0 || rawRows.length === 0) {
+              resolve({ errorKey: 'emptyFile' })
+              return
+            }
 
-        const columns = normalizeColumns(rawFields)
-        const rows = rawRows.map((rawRow) => {
-          const record = {}
-          rawFields.forEach((field, index) => {
-            const colName = columns[index]
-            const value = rawRow?.[field]
-            record[colName] = value ?? ''
+            const columns = normalizeColumns(rawFields)
+            const rows = rawRows.map((rawRow) => {
+              const record = {}
+              rawFields.forEach((field, index) => {
+                const colName = columns[index]
+                const value = rawRow?.[field]
+                record[colName] = value ?? ''
+              })
+              return record
+            })
+
+            resolve({
+              dataset: {
+                id: null,
+                fileName: file.name,
+                sourceType: 'upload',
+                format: 'CSV',
+                sheetName: null,
+                columns,
+                rows,
+              },
+            })
+          } catch (error) {
+            resolve({
+              errorKey: 'parseError',
+              detail: error?.message ? String(error.message) : undefined,
+            })
+          }
+        },
+        error: (error) => {
+          resolve({
+            errorKey: 'parseError',
+            detail: error?.message ? String(error.message) : undefined,
           })
-          return record
-        })
-
-        resolve({
-          dataset: {
-            id: null,
-            fileName: file.name,
-            sourceType: 'upload',
-            format: 'CSV',
-            sheetName: null,
-            columns,
-            rows,
-          },
-        })
-      },
-      error: () => {
-        resolve({ errorKey: 'parseError' })
-      },
-    })
+        },
+      })
+    } catch (error) {
+      resolve({
+        errorKey: 'parseError',
+        detail: error?.message ? String(error.message) : undefined,
+      })
+    }
   })
 }
 
@@ -89,12 +110,15 @@ async function parseExcelFile(file) {
     }
 
     const headerRow = Array.isArray(matrix[0]) ? matrix[0] : []
+    const hasNamedHeader = headerRow.some(
+      (cell) => String(cell ?? '').trim() !== '',
+    )
     const colCount = Math.max(
       headerRow.length,
       ...matrix.slice(1).map((row) => (Array.isArray(row) ? row.length : 0)),
     )
 
-    if (colCount === 0) {
+    if (!hasNamedHeader || colCount === 0) {
       return { errorKey: 'emptyFile' }
     }
 
@@ -135,8 +159,11 @@ async function parseExcelFile(file) {
         rows,
       },
     }
-  } catch {
-    return { errorKey: 'parseError' }
+  } catch (error) {
+    return {
+      errorKey: 'parseError',
+      detail: error?.message ? String(error.message) : undefined,
+    }
   }
 }
 
@@ -146,14 +173,20 @@ export async function parseDataFile(file) {
   }
 
   const ext = getFileExtension(file.name)
+  const isCsv = CSV_EXTENSIONS.includes(ext)
+  const isExcel = EXCEL_EXTENSIONS.includes(ext)
 
-  if (CSV_EXTENSIONS.includes(ext)) {
+  if (!isCsv && !isExcel) {
+    return { errorKey: 'unsupportedFormat' }
+  }
+
+  if (typeof file.size === 'number' && file.size > MAX_FILE_SIZE_BYTES) {
+    return { errorKey: 'fileTooLarge' }
+  }
+
+  if (isCsv) {
     return parseCsvFile(file)
   }
 
-  if (EXCEL_EXTENSIONS.includes(ext)) {
-    return parseExcelFile(file)
-  }
-
-  return { errorKey: 'unsupportedFormat' }
+  return parseExcelFile(file)
 }

@@ -5,6 +5,7 @@ import {
   BarChart3,
   Download,
   Info,
+  Lightbulb,
   Loader2,
   Pencil,
   PieChart as PieChartIcon,
@@ -72,6 +73,66 @@ function formatCompactNumber(value, isCurrency, lang) {
 function formatDisplayLabel(rawName) {
   const str = String(rawName ?? '')
   return str !== str.trim() ? `"${str}"` : str
+}
+
+function buildAutoInsight({ data, aggregation, isCurrency, lang, insightCopy }) {
+  if (!Array.isArray(data) || data.length === 0) {
+    return insightCopy.empty
+  }
+
+  if (data.length === 1) {
+    const only = data[0]
+    return insightCopy.singleCategory
+      .replace('{label}', formatDisplayLabel(only.rawName ?? only.name))
+      .replace('{value}', formatMetricValue(only.value, isCurrency, lang))
+  }
+
+  let topItem = data[0]
+  let lowestItem = data[0]
+  let total = 0
+
+  data.forEach((item) => {
+    const val = Number(item.value) || 0
+    total += Math.max(0, val)
+    if (val > (Number(topItem.value) || 0)) {
+      topItem = item
+    }
+    if (val < (Number(lowestItem.value) || 0)) {
+      lowestItem = item
+    }
+  })
+
+  if (Number(topItem.value) === Number(lowestItem.value)) {
+    return insightCopy.allEqual
+      .replace('{count}', data.length.toLocaleString())
+      .replace('{value}', formatMetricValue(topItem.value, isCurrency, lang))
+  }
+
+  const topLabel = formatDisplayLabel(topItem.rawName ?? topItem.name)
+  const topValue = formatMetricValue(topItem.value, isCurrency, lang)
+  const lowLabel = formatDisplayLabel(lowestItem.rawName ?? lowestItem.name)
+  const lowValue = formatMetricValue(lowestItem.value, isCurrency, lang)
+
+  const canComputeShare = aggregation !== 'avg' && total > 0
+  if (canComputeShare) {
+    const rawPct = ((Number(topItem.value) || 0) / total) * 100
+    const formattedPct =
+      rawPct >= 10
+        ? String(Math.round(rawPct))
+        : rawPct.toFixed(1).replace(/\.0$/, '')
+    return insightCopy.withShare
+      .replace('{topLabel}', topLabel)
+      .replace('{topValue}', topValue)
+      .replace('{topPercent}', formattedPct)
+      .replace('{lowLabel}', lowLabel)
+      .replace('{lowValue}', lowValue)
+  }
+
+  return insightCopy.withoutShare
+    .replace('{topLabel}', topLabel)
+    .replace('{topValue}', topValue)
+    .replace('{lowLabel}', lowLabel)
+    .replace('{lowValue}', lowValue)
 }
 
 function ChartTypeIcon({ chartType, className }) {
@@ -325,6 +386,8 @@ function BiChartCard({
   onDelete,
   onCheckDownloadAllowed,
   onDownloadCompleted,
+  onNotifyToast,
+  errorCopy,
 }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
@@ -365,6 +428,18 @@ function BiChartCard({
   const donutLabelRenderer = useMemo(
     () => createDonutSliceLabelRenderer(isCurrency, lang),
     [isCurrency, lang],
+  )
+
+  const autoInsightText = useMemo(
+    () =>
+      buildAutoInsight({
+        data,
+        aggregation: spec.aggregation,
+        isCurrency,
+        lang,
+        insightCopy: copy.autoInsight,
+      }),
+    [data, spec.aggregation, isCurrency, lang, copy.autoInsight],
   )
 
   const donutCenterSummary = useMemo(() => {
@@ -448,6 +523,13 @@ function BiChartCard({
         pixelRatio: 2,
       })
       onDownloadCompleted?.()
+    } catch (error) {
+      onNotifyToast?.({
+        type: 'error',
+        title: errorCopy?.exportPngFailedTitle,
+        message: errorCopy?.exportPngFailedMessage,
+        detail: error?.message ? String(error.message) : undefined,
+      })
     } finally {
       setIsDownloading(false)
     }
@@ -523,7 +605,7 @@ function BiChartCard({
     <section
       ref={cardRef}
       aria-label={displayedTitle}
-      className="group/card flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-colors duration-200 data-[transparent-export=true]:border-0 data-[transparent-export=true]:bg-transparent data-[transparent-export=true]:shadow-none data-[transparent-export=true]:outline-none data-[transparent-export=true]:ring-0 dark:border-slate-700/80 dark:bg-[#1E293B] dark:data-[transparent-export=true]:border-0 dark:data-[transparent-export=true]:bg-transparent [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
+      className="group/card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 data-[transparent-export=true]:overflow-visible data-[transparent-export=true]:border-0 data-[transparent-export=true]:bg-transparent data-[transparent-export=true]:shadow-none data-[transparent-export=true]:outline-none data-[transparent-export=true]:ring-0 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 dark:data-[transparent-export=true]:border-0 dark:data-[transparent-export=true]:bg-transparent dark:data-[transparent-export=true]:shadow-none sm:p-5 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
     >
       {/* Card Header with Inline Editable Title & Action Controls */}
       <div className="flex items-start justify-between gap-3">
@@ -577,7 +659,7 @@ function BiChartCard({
               </div>
             )}
 
-            <p className="mt-0.5 truncate text-xs text-slate-500 group-data-[transparent-export=true]/card:overflow-visible group-data-[transparent-export=true]/card:whitespace-normal dark:text-slate-400">
+            <p className="mt-0.5 truncate text-xs text-slate-600 group-data-[transparent-export=true]/card:overflow-visible group-data-[transparent-export=true]/card:whitespace-normal dark:text-slate-300">
               {subtitle}
             </p>
           </div>
@@ -837,6 +919,23 @@ function BiChartCard({
           </ResponsiveContainer>
         </div>
       )}
+
+      {/* Auto-Insight Summary Box */}
+      <div
+        data-tour="bi-auto-insight"
+        data-export-ignore="card"
+        className="mt-3 flex items-start gap-2.5 rounded-xl border border-slate-200/95 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed transition-colors duration-200 dark:border-white/10 dark:bg-[#0F172A]/85"
+      >
+        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30">
+          <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <p className="min-w-0 flex-1 text-pretty text-slate-700 dark:text-slate-200">
+          <span className="mr-1.5 font-semibold text-[#0F172A] dark:text-white">
+            {copy.autoInsight.label}:
+          </span>
+          <span>{autoInsightText}</span>
+        </p>
+      </div>
 
       {excludedRows > 0 && (
         <p

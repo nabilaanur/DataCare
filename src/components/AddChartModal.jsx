@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import {
   Activity,
+  AlertTriangle,
   AreaChart as AreaChartIcon,
   BarChart3,
   Check,
+  Lock,
   PieChart as PieChartIcon,
   Plus,
   Save,
@@ -15,6 +17,8 @@ import {
   normalizeHexColor,
   resolveChartColor,
 } from '../utils/biChartThemes'
+
+const NUMERIC_AGGREGATIONS = new Set(['sum', 'avg', 'min', 'max'])
 
 const CHART_TYPE_OPTIONS = [
   { id: 'bar', icon: BarChart3 },
@@ -60,6 +64,8 @@ function AddChartModal({
   categoricalColumns,
   numericColumns,
   biCopy,
+  errorCopy,
+  onNotifyToast,
   onClose,
   onSaveChart,
 }) {
@@ -105,7 +111,7 @@ function AddChartModal({
     biCopy,
   )
   const effectiveTitle = hasManualTitle ? customTitle : suggestedTitle
-  const needsValueColumn = aggregation === 'sum' || aggregation === 'avg'
+  const needsValueColumn = NUMERIC_AGGREGATIONS.has(aggregation)
   const showAxisInputs = chartType !== 'donut'
 
   const suggestedXAxis = categoryColumn || biCopy.autoXAxisQcColumn
@@ -153,10 +159,30 @@ function AddChartModal({
     }
   }
 
+  const handleAggregationChange = (nextAgg) => {
+    setAggregation(nextAgg)
+    if (NUMERIC_AGGREGATIONS.has(nextAgg) && !hasNumeric) {
+      onNotifyToast?.({
+        type: 'warning',
+        title: errorCopy?.chartWarningTitle,
+        message:
+          errorCopy?.noNumericForAggregation ?? copy.noNumericColumnsHint,
+      })
+    }
+  }
+
   const handleSubmit = (event) => {
     event.preventDefault()
     if (!categoryColumn) return
-    if (needsValueColumn && !valueColumn) return
+    if (needsValueColumn && (!hasNumeric || !valueColumn)) {
+      onNotifyToast?.({
+        type: 'warning',
+        title: errorCopy?.chartWarningTitle,
+        message:
+          errorCopy?.noNumericForAggregation ?? copy.noNumericColumnsHint,
+      })
+      return
+    }
 
     const finalTitle = effectiveTitle.trim() || suggestedTitle
     const finalColor = normalizeHexColor(hexInput) ?? chartColor
@@ -194,10 +220,10 @@ function AddChartModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-chart-modal-title"
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xl dark:border-slate-700 dark:bg-[#1E293B]"
+        className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-xl dark:border-white/15 dark:bg-[#1E293B]"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-slate-800">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-white/10">
           <div>
             <h2
               id="add-chart-modal-title"
@@ -205,7 +231,7 @@ function AddChartModal({
             >
               {isEditMode ? copy.editModalTitle : copy.modalTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               {isEditMode ? copy.editModalSubtitle : copy.modalSubtitle}
             </p>
           </div>
@@ -275,7 +301,7 @@ function AddChartModal({
           </div>
 
           {/* Canva-Style Free Color Picker: Rainbow Wheel + Hex Input + 7 Quick Swatches */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+          <div className="rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
             <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
               {copy.colorPickerLabel}
             </span>
@@ -364,7 +390,7 @@ function AddChartModal({
               </div>
             </div>
 
-            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-[11px] text-slate-600 dark:text-slate-300">
               {chartType === 'donut'
                 ? copy.donutColorHint
                 : copy.colorPickerHint}
@@ -383,10 +409,14 @@ function AddChartModal({
               id={categorySelectId}
               value={categoryColumn}
               onChange={(event) => setCategoryColumn(event.target.value)}
-              className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+              className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
             >
               {columns.map((col) => (
-                <option key={col} value={col}>
+                <option
+                  key={col}
+                  value={col}
+                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                >
                   {col}
                 </option>
               ))}
@@ -405,14 +435,27 @@ function AddChartModal({
               <select
                 id={aggregationSelectId}
                 value={aggregation}
-                onChange={(event) => setAggregation(event.target.value)}
-                className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+                onChange={(event) =>
+                  handleAggregationChange(event.target.value)
+                }
+                className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
               >
-                <option value="count">{copy.aggregations.count}</option>
-                <option value="sum" disabled={!hasNumeric}>
+                <option
+                  value="count"
+                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  {copy.aggregations.count}
+                </option>
+                <option
+                  value="sum"
+                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                >
                   {copy.aggregations.sum}
                 </option>
-                <option value="avg" disabled={!hasNumeric}>
+                <option
+                  value="avg"
+                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                >
                   {copy.aggregations.avg}
                 </option>
               </select>
@@ -421,49 +464,80 @@ function AddChartModal({
             <div>
               <label
                 htmlFor={valueSelectId}
-                className={`block text-xs font-semibold ${
+                className={`flex items-center gap-1.5 text-xs font-semibold ${
                   needsValueColumn && hasNumeric
                     ? 'text-slate-700 dark:text-slate-200'
-                    : 'text-slate-400 dark:text-slate-500'
+                    : 'text-slate-500 dark:text-slate-300'
                 }`}
               >
-                {copy.valueColumnLabel}
-              </label>
-              <select
-                id={valueSelectId}
-                value={valueColumn}
-                disabled={!needsValueColumn || !hasNumeric}
-                onChange={(event) => setValueColumn(event.target.value)}
-                className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20 dark:disabled:bg-slate-900 dark:disabled:text-slate-600"
-              >
-                {hasNumeric ? (
-                  numericColumns.map((col) => (
-                    <option key={col} value={col}>
-                      {col}
-                    </option>
-                  ))
-                ) : (
-                  <option value="">—</option>
+                <span>{copy.valueColumnLabel}</span>
+                {!needsValueColumn && (
+                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
                 )}
-              </select>
+              </label>
+              <div
+                title={!needsValueColumn ? copy.valueColumnHintCount : undefined}
+                className="mt-1.5"
+              >
+                <select
+                  id={valueSelectId}
+                  value={valueColumn}
+                  disabled={!needsValueColumn || !hasNumeric}
+                  onChange={(event) => setValueColumn(event.target.value)}
+                  className="w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-600 dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20 dark:disabled:border-white/10 dark:disabled:bg-slate-900/90 dark:disabled:text-slate-400"
+                >
+                  {hasNumeric ? (
+                    numericColumns.map((col) => (
+                      <option
+                        key={col}
+                        value={col}
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        {col}
+                      </option>
+                    ))
+                  ) : (
+                    <option
+                      value=""
+                      className="bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    >
+                      —
+                    </option>
+                  )}
+                </select>
+              </div>
             </div>
           </div>
 
-          {!hasNumeric ? (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">
-              {copy.noNumericColumnsHint}
+          {!needsValueColumn ? (
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+              <Lock
+                className="mt-0.5 h-3 w-3 shrink-0 text-slate-500 dark:text-slate-400"
+                aria-hidden="true"
+              />
+              <span>{copy.valueColumnHintCount}</span>
             </p>
           ) : (
-            !needsValueColumn && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {copy.valueColumnHintCount}
-              </p>
+            !hasNumeric && (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-xl border border-amber-200/90 bg-amber-50/85 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/35 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>
+                  {errorCopy?.noNumericForAggregation ??
+                    copy.noNumericColumnsHint}
+                </span>
+              </div>
             )
           )}
 
           {/* Optional Custom X & Y Axis Labels (for Bar, Line, Area Charts) */}
           {showAxisInputs && (
-            <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+            <div className="space-y-2 rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
@@ -499,7 +573,7 @@ function AddChartModal({
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
                 {copy.axisLabelHint}
               </p>
             </div>

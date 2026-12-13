@@ -4,6 +4,7 @@ import {
   AlertOctagon,
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BarChart3,
   CheckCircle2,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   FileSpreadsheet,
   FileText,
   Filter,
+  GitCompareArrows,
   History,
   Lightbulb,
   PencilLine,
@@ -89,6 +91,80 @@ function getHealthTheme(score) {
   }
 }
 
+function formatNaturalList(items, conjunction) {
+  if (items.length === 0) return ''
+  if (items.length === 1) return items[0]
+  if (items.length === 2) return `${items[0]} ${conjunction} ${items[1]}`
+  return `${items.slice(0, -1).join(', ')}, ${conjunction} ${items[items.length - 1]}`
+}
+
+function buildHealthScoreReason({
+  healthScore,
+  threshold,
+  rowResults,
+  kpiCopy,
+}) {
+  if (healthScore >= threshold) {
+    return kpiCopy.reasonReady.replace('{target}', String(threshold))
+  }
+
+  let missingCount = 0
+  let duplicateRowCount = 0
+  let formatAnomalyCount = 0
+
+  rowResults.forEach((rowResult) => {
+    let rowHasDuplicate = false
+    Object.values(rowResult.cells).forEach((cell) => {
+      let hasFormatAnomaly = false
+      cell.issues.forEach((issue) => {
+        if (issue.code === 'missingValue') {
+          missingCount += 1
+        } else if (issue.code === 'duplicateId') {
+          rowHasDuplicate = true
+        } else {
+          hasFormatAnomaly = true
+        }
+      })
+      if (hasFormatAnomaly) {
+        formatAnomalyCount += 1
+      }
+    })
+    if (rowHasDuplicate) {
+      duplicateRowCount += 1
+    }
+  })
+
+  const parts = []
+  if (missingCount > 0) {
+    const template =
+      missingCount === 1 && kpiCopy.reasonMissingSingular
+        ? kpiCopy.reasonMissingSingular
+        : kpiCopy.reasonMissing
+    parts.push(template.replace('{count}', missingCount.toLocaleString()))
+  }
+  if (duplicateRowCount > 0) {
+    const template =
+      duplicateRowCount === 1 && kpiCopy.reasonDuplicatesSingular
+        ? kpiCopy.reasonDuplicatesSingular
+        : kpiCopy.reasonDuplicates
+    parts.push(template.replace('{count}', duplicateRowCount.toLocaleString()))
+  }
+  if (formatAnomalyCount > 0) {
+    const template =
+      formatAnomalyCount === 1 && kpiCopy.reasonFormatAnomaliesSingular
+        ? kpiCopy.reasonFormatAnomaliesSingular
+        : kpiCopy.reasonFormatAnomalies
+    parts.push(template.replace('{count}', formatAnomalyCount.toLocaleString()))
+  }
+
+  if (parts.length === 0) {
+    return kpiCopy.reasonReady.replace('{target}', String(threshold))
+  }
+
+  const joined = formatNaturalList(parts, kpiCopy.reasonConjunction)
+  return kpiCopy.reasonNotReadyPrefix.replace('{reasons}', joined)
+}
+
 function getRecommendedAdvice({
   healthScore,
   errorCellCount,
@@ -145,6 +221,7 @@ function DataPreviewTable({
   displayName,
   hasModifications,
   auditLogs,
+  initialQcSummary,
   initialHealthScore,
   cleaningFeedback,
   defaultChartOverrides,
@@ -164,8 +241,13 @@ function DataPreviewTable({
   onResetCharts,
   onCheckDownloadAllowed,
   onDownloadCompleted,
+  onNotifyToast,
+  activeTab: controlledActiveTab,
+  onTabChange,
 }) {
-  const [activeTab, setActiveTab] = useState('qc')
+  const [internalActiveTab, setInternalActiveTab] = useState('qc')
+  const activeTab = controlledActiveTab ?? internalActiveTab
+  const setActiveTab = onTabChange ?? setInternalActiveTab
   const [filterMode, setFilterMode] = useState('all')
   const [tooltip, setTooltip] = useState(null)
   const [editingCell, setEditingCell] = useState(null)
@@ -182,6 +264,16 @@ function DataPreviewTable({
   const { summary, rowResults } = qcReport
   const totalRows = summary.totalRows
   const totalCols = dataset.columns.length
+  const beforeSummary = initialQcSummary ?? summary
+  const beforeHealthScore = beforeSummary.healthScore
+  const scoreDelta = summary.healthScore - beforeHealthScore
+  const beforeTotalRows = beforeSummary.totalRows
+  const rowsRemovedCount = Math.max(0, beforeTotalRows - summary.totalRows)
+  const beforeTotalIssues =
+    beforeSummary.errorCellCount + beforeSummary.warningCellCount
+  const currentTotalIssues = summary.errorCellCount + summary.warningCellCount
+  const issuesDelta = currentTotalIssues - beforeTotalIssues
+  const beforeAfterCopy = t.export.beforeAfterCard
   const healthTheme = getHealthTheme(summary.healthScore)
   const gapToTarget = Math.max(0, READINESS_THRESHOLD - summary.healthScore)
   const recommendedAdvice = getRecommendedAdvice({
@@ -190,6 +282,17 @@ function DataPreviewTable({
     hasAutoFixableIssues,
     kpiCopy: t.kpi,
   })
+
+  const healthScoreReason = useMemo(
+    () =>
+      buildHealthScoreReason({
+        healthScore: summary.healthScore,
+        threshold: READINESS_THRESHOLD,
+        rowResults,
+        kpiCopy: t.kpi,
+      }),
+    [summary.healthScore, rowResults, t.kpi],
+  )
 
   const businessImpact = useMemo(
     () => calculateBusinessImpact(dataset, qcReport),
@@ -350,21 +453,34 @@ function DataPreviewTable({
   }
 
   const executeExport = (format) => {
-    const result =
-      format === 'xlsx'
-        ? exportDatasetToExcel({
-            dataset,
-            displayName,
-            qcReport,
-            initialHealthScore,
-            auditLogs,
-            t,
-          })
-        : exportDatasetToCsv(dataset)
+    try {
+      const result =
+        format === 'xlsx'
+          ? exportDatasetToExcel({
+              dataset,
+              displayName,
+              qcReport,
+              initialHealthScore,
+              auditLogs,
+              t,
+            })
+          : exportDatasetToCsv(dataset)
 
-    setPendingExportFormat(null)
-    setExportFeedback({ fileName: result.fileName })
-    onDownloadCompleted?.()
+      setPendingExportFormat(null)
+      setExportFeedback({ fileName: result.fileName })
+      onDownloadCompleted?.()
+    } catch (error) {
+      setPendingExportFormat(null)
+      onNotifyToast?.({
+        type: 'error',
+        title: t.errors.exportFailedTitle,
+        message: t.errors.exportFailedMessage.replace(
+          '{format}',
+          format === 'xlsx' ? '.XLSX' : '.CSV',
+        ),
+        detail: error?.message ? String(error.message) : undefined,
+      })
+    }
   }
 
   const handleRequestExport = (format) => {
@@ -395,7 +511,7 @@ function DataPreviewTable({
       : []
 
   return (
-    <div className="flex flex-1 flex-col gap-5">
+    <div className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5">
       {/* Back to Home Bar */}
       <div>
         <button
@@ -414,7 +530,7 @@ function DataPreviewTable({
       {/* Dataset Summary Header Card */}
       <section
         aria-label={displayName}
-        className="flex flex-col gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] sm:flex-row sm:items-center sm:justify-between"
+        className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5"
       >
         <div className="flex min-w-0 items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30">
@@ -496,9 +612,10 @@ function DataPreviewTable({
 
       {/* Workspace Navigation Tabs: QC Workspace | Mini-BI Dashboard */}
       <div
+        data-tour="mini-bi-export"
         role="tablist"
         aria-label={t.tabs.groupLabel}
-        className="inline-flex w-full flex-wrap items-center gap-1.5 self-start rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] sm:w-auto"
+        className="inline-flex w-full flex-wrap items-center gap-1.5 self-start rounded-2xl border border-slate-200/95 bg-white p-1.5 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:w-auto"
       >
         <button
           type="button"
@@ -563,15 +680,19 @@ function DataPreviewTable({
           onResetCharts={onResetCharts}
           onCheckDownloadAllowed={onCheckDownloadAllowed}
           onDownloadCompleted={onDownloadCompleted}
+          onNotifyToast={onNotifyToast}
         />
       ) : (
         <>
           {/* KPI Summary Section: Data Health Score Hero + 3 Core Metric Cards */}
       <section aria-label="Data Health KPI Summary" className="space-y-3.5">
         {/* Hero Card: Data Health Score + Fixed 90% Threshold + Recommended Action */}
-        <article className="grid grid-cols-1 gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] lg:grid-cols-12 lg:items-center">
+        <article
+          data-tour="health-score"
+          className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:p-5 lg:grid-cols-12 lg:items-center"
+        >
           {/* Left: Score, Transparent Formula & Fixed 90% Threshold Bar */}
-          <div className="space-y-3 lg:col-span-7">
+          <div className="min-w-0 space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span
@@ -609,11 +730,40 @@ function DataPreviewTable({
                 )}
               </div>
 
-              <p className="mt-1 font-mono text-xs text-slate-600 dark:text-slate-400">
+              <p className="mt-1 font-mono text-xs text-slate-600 dark:text-slate-300">
                 {t.kpi.healthScoreFormula
                   .replace('{valid}', summary.validRowCount.toLocaleString())
                   .replace('{total}', summary.totalRows.toLocaleString())}
               </p>
+
+              {/* Compact Auto-Generated Reason Summary Directly Beneath Health Score */}
+              <div
+                className={`mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed transition-colors duration-200 ${
+                  summary.healthScore >= READINESS_THRESHOLD
+                    ? 'border-[#10B981]/25 bg-[#10B981]/[0.07] text-[#065F46] dark:border-[#10B981]/30 dark:bg-[#10B981]/12 dark:text-emerald-200'
+                    : summary.healthScore >= CAUTION_THRESHOLD
+                      ? 'border-amber-200/90 bg-amber-50/75 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/35 dark:text-amber-100'
+                      : 'border-rose-200/90 bg-rose-50/75 text-rose-950 dark:border-rose-500/30 dark:bg-rose-950/35 dark:text-rose-100'
+                }`}
+              >
+                {summary.healthScore >= READINESS_THRESHOLD ? (
+                  <CheckCircle2
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981] dark:text-[#34D399]"
+                    aria-hidden="true"
+                  />
+                ) : summary.healthScore >= CAUTION_THRESHOLD ? (
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <AlertOctagon
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600 dark:text-rose-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <p className="font-medium text-pretty">{healthScoreReason}</p>
+              </div>
             </div>
 
             {/* Progress Bar with Fixed 90% Vertical Marker */}
@@ -638,7 +788,7 @@ function DataPreviewTable({
                 </div>
               </div>
 
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 {t.kpi.readinessTarget}
               </p>
             </div>
@@ -646,7 +796,7 @@ function DataPreviewTable({
 
           {/* Right: Dynamic Recommended Action Box */}
           <div
-            className={`flex h-full flex-col justify-center rounded-xl border p-4 transition-colors duration-200 lg:col-span-5 ${healthTheme.adviceBox}`}
+            className={`flex h-full min-w-0 flex-col justify-center rounded-xl border p-4 transition-colors duration-200 lg:col-span-5 ${healthTheme.adviceBox}`}
           >
             <div className="flex items-center gap-2">
               {healthTheme.tier === 'ready' ? (
@@ -677,9 +827,9 @@ function DataPreviewTable({
         {/* 3 Core Metric Cards */}
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           {/* KPI 2: Total & Valid Rows */}
-          <article className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]">
+          <article className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.kpi.totalValidLabel}
               </p>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-teal-200/80 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-400/25">
@@ -691,18 +841,18 @@ function DataPreviewTable({
               <p className="font-mono text-2xl font-semibold tracking-tight text-[#0F172A] tabular-nums dark:text-slate-100 sm:text-3xl">
                 {summary.validRowCount.toLocaleString()}
               </p>
-              <span className="font-mono text-sm font-medium text-slate-500 tabular-nums dark:text-slate-400">
+              <span className="font-mono text-sm font-medium text-slate-600 tabular-nums dark:text-slate-300">
                 / {summary.totalRows.toLocaleString()}
               </span>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-              <span className="text-slate-600 dark:text-slate-400">
+              <span className="text-slate-600 dark:text-slate-300">
                 {t.kpi.validRowsSub
                   .replace('{valid}', summary.validRowCount.toLocaleString())
                   .replace('{total}', summary.totalRows.toLocaleString())}
               </span>
-              <span className="font-mono font-medium text-teal-700 dark:text-teal-400">
+              <span className="font-mono font-medium text-teal-700 dark:text-teal-300">
                 {t.kpi.cleanRowsSub.replace(
                   '{clean}',
                   summary.cleanRowCount.toLocaleString(),
@@ -712,9 +862,9 @@ function DataPreviewTable({
           </article>
 
           {/* KPI 3: Critical Errors */}
-          <article className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]">
+          <article className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.kpi.criticalErrorsLabel}
               </p>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25">
@@ -732,15 +882,15 @@ function DataPreviewTable({
               {summary.errorCellCount.toLocaleString()}
             </p>
 
-            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-[11px] text-slate-600 dark:text-slate-300">
               {t.kpi.criticalErrorsDesc}
             </p>
           </article>
 
           {/* KPI 4: Warnings */}
-          <article className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]">
+          <article className="flex flex-col justify-between rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.kpi.warningsLabel}
               </p>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25">
@@ -758,7 +908,7 @@ function DataPreviewTable({
               {summary.warningCellCount.toLocaleString()}
             </p>
 
-            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-[11px] text-slate-600 dark:text-slate-300">
               {t.kpi.warningsDesc}
             </p>
           </article>
@@ -775,10 +925,11 @@ function DataPreviewTable({
 
       {/* Data Cleaning Action Bar */}
       <section
+        data-tour="autofix-export"
         aria-label={t.cleaning.autoFixButton}
-        className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-3.5 shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B] md:flex-row md:items-center md:justify-between"
+        className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:px-5 sm:py-3.5 md:flex-row md:items-center md:justify-between"
       >
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => {
@@ -802,7 +953,7 @@ function DataPreviewTable({
               setExportFeedback(null)
               onRestoreOriginal()
             }}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white dark:focus-visible:outline-teal-400"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 dark:border-white/15 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-white/25 dark:hover:bg-slate-700 dark:hover:text-white dark:focus-visible:outline-teal-400 dark:disabled:border-white/10 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400"
           >
             <History className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.cleaning.restoreOriginalButton}</span>
@@ -831,7 +982,7 @@ function DataPreviewTable({
               <div
                 role="menu"
                 aria-label={t.export.menuAriaLabel}
-                className="absolute left-0 z-30 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                className="absolute left-0 z-30 mt-2 w-[min(18rem,calc(100vw-2.5rem))] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-white/12 dark:bg-slate-900"
               >
                 <button
                   type="button"
@@ -950,7 +1101,7 @@ function DataPreviewTable({
             </button>
           </div>
         ) : (
-          <div className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+          <div className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <PencilLine
               className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400"
               aria-hidden="true"
@@ -960,14 +1111,184 @@ function DataPreviewTable({
         )}
       </section>
 
+      {/* Permanent Before vs After (Ready to Download) Summary Card */}
+      <section
+        data-tour="before-after"
+        aria-labelledby="before-after-download-heading"
+        className="min-w-0 rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 sm:px-5 sm:py-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30">
+              <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <h2
+              id="before-after-download-heading"
+              className="font-heading text-xs font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-sm"
+            >
+              {beforeAfterCopy.title}
+            </h2>
+          </div>
+
+          <span
+            className={`rounded-md px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+              summary.healthScore >= READINESS_THRESHOLD
+                ? 'bg-[#10B981]/12 text-[#047857] ring-1 ring-[#10B981]/30 dark:bg-[#10B981]/15 dark:text-[#34D399]'
+                : hasModifications
+                  ? 'bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30'
+                  : 'bg-slate-100 text-slate-700 ring-1 ring-slate-300/80 dark:bg-slate-800 dark:text-slate-200 dark:ring-white/12'
+            }`}
+          >
+            {summary.healthScore >= READINESS_THRESHOLD
+              ? beforeAfterCopy.statusReady
+              : hasModifications
+                ? beforeAfterCopy.statusUpdated.replace(
+                    '{count}',
+                    auditLogs.length.toLocaleString(),
+                  )
+                : beforeAfterCopy.statusOriginal}
+          </span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Column 1: Data Health Score (Before -> After) */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#0F172A]/85">
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              {beforeAfterCopy.healthScoreLabel}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  {beforeHealthScore}%
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span
+                  className={`text-base font-bold ${
+                    summary.healthScore >= READINESS_THRESHOLD
+                      ? 'text-[#10B981] dark:text-[#34D399]'
+                      : 'text-[#0F172A] dark:text-[#F8FAFC]'
+                  }`}
+                >
+                  {summary.healthScore}%
+                </span>
+              </div>
+              <span
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums ${
+                  scoreDelta > 0
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25'
+                    : scoreDelta < 0
+                      ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25'
+                      : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {scoreDelta > 0
+                  ? `+${scoreDelta}%`
+                  : scoreDelta < 0
+                    ? `${scoreDelta}%`
+                    : beforeAfterCopy.unchangedLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* Column 2: Row Count (Before -> After) */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#0F172A]/85">
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              {beforeAfterCopy.rowsLabel}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  {beforeTotalRows.toLocaleString()}
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {summary.totalRows.toLocaleString()}
+                </span>
+              </div>
+              <span
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums ${
+                  rowsRemovedCount > 0
+                    ? 'bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30'
+                    : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {rowsRemovedCount > 0
+                  ? beforeAfterCopy.rowsRemovedLabel.replace(
+                      '{count}',
+                      rowsRemovedCount.toLocaleString(),
+                    )
+                  : beforeAfterCopy.unchangedLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* Column 3: Total Issues (Before -> After) */}
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200/95 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#0F172A]/85">
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              {beforeAfterCopy.totalIssuesLabel}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-mono tabular-nums">
+                <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  {beforeTotalIssues.toLocaleString()}
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 text-slate-400 dark:text-slate-400"
+                  aria-hidden="true"
+                />
+                <span
+                  className={`text-base font-bold ${
+                    currentTotalIssues === 0
+                      ? 'text-[#10B981] dark:text-[#34D399]'
+                      : 'text-[#0F172A] dark:text-[#F8FAFC]'
+                  }`}
+                >
+                  {currentTotalIssues.toLocaleString()}
+                </span>
+              </div>
+              <span
+                className={`rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums ${
+                  currentTotalIssues === 0 || issuesDelta < 0
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25'
+                    : issuesDelta > 0
+                      ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25'
+                      : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {currentTotalIssues === 0
+                  ? beforeAfterCopy.issuesZeroLabel
+                  : issuesDelta < 0
+                    ? beforeAfterCopy.issuesFixedLabel.replace(
+                        '{count}',
+                        Math.abs(issuesDelta).toLocaleString(),
+                      )
+                    : issuesDelta > 0
+                      ? beforeAfterCopy.issuesAddedLabel.replace(
+                          '{count}',
+                          issuesDelta.toLocaleString(),
+                        )
+                      : beforeAfterCopy.unchangedLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Scrollable Data Audit Table Card */}
       <section
+        data-tour="audit-table"
         aria-labelledby="preview-table-heading"
-        className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs transition-colors duration-200 dark:border-slate-700/80 dark:bg-[#1E293B]"
+        className="flex min-w-0 max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25"
       >
         {/* Table Header & Quick Filters */}
-        <div className="flex flex-col gap-3 border-b border-slate-200/80 px-5 py-4 dark:border-slate-800 lg:flex-row lg:items-center lg:justify-between">
-          <div>
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3.5 dark:border-white/10 sm:px-5 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Table2
                 className="h-4 w-4 text-teal-600 dark:text-teal-400"
@@ -980,7 +1301,7 @@ function DataPreviewTable({
                 {t.previewSectionTitle}
               </h2>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               {t.previewSectionHint}
             </p>
           </div>
@@ -989,7 +1310,7 @@ function DataPreviewTable({
           <div
             role="group"
             aria-label={t.filters.groupLabel}
-            className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 p-1 dark:border-slate-800 dark:bg-slate-950/70"
+            className="inline-flex w-full flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 p-1 dark:border-slate-800 dark:bg-slate-950/70 sm:w-auto"
           >
             <Filter
               className="mr-0.5 ml-1.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500"
@@ -1047,7 +1368,7 @@ function DataPreviewTable({
             role="region"
             aria-labelledby="preview-table-heading"
             onScroll={() => setTooltip(null)}
-            className="max-h-[min(560px,62dvh)] w-full overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400"
+            className="max-h-[min(560px,62dvh)] w-full max-w-full overflow-x-auto overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400"
           >
             <table className="w-full border-separate border-spacing-0 text-left text-sm">
               <thead>
