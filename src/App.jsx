@@ -1135,9 +1135,16 @@ function App() {
     return [
       {
         id: 'upload',
-        selector: '[data-tour="upload-area"], [data-tour="preset-sidebar"]',
+        selector: '[data-tour="upload-area"]',
         title: stepCopy.upload.title,
         description: stepCopy.upload.description,
+        requiresDataset: false,
+      },
+      {
+        id: 'sampleDatasets',
+        selector: '[data-tour="preset-sidebar"]',
+        title: stepCopy.sampleDatasets.title,
+        description: stepCopy.sampleDatasets.description,
         requiresDataset: false,
       },
       {

@@ -645,9 +645,14 @@ export const translations = {
       finishButton: 'Selesai',
       steps: {
         upload: {
-          title: 'Area Upload & Contoh Data (Demo)',
+          title: 'Area Upload CSV / Excel',
           description:
-            'Unggah file CSV atau Excel Anda di sini—semua diproses 100% lokal di browser agar privasi tetap terjaga. Anda juga bisa langsung mencoba lewat contoh data (demo) di sidebar.',
+            'Tarik & lepas atau pilih file CSV/Excel Anda di sini. Semua data diproses 100% lokal di browser tanpa dikirim ke server agar privasi tetap terjaga.',
+        },
+        sampleDatasets: {
+          title: 'Contoh Data (Demo)',
+          description:
+            'Belum punya file? Klik salah satu data dummy di sidebar ini untuk langsung mencoba fitur audit kualitas data, 1-Click Auto-Fix, dan grafik Mini-BI.',
         },
         healthScore: {
           title: 'Data Health Score & Target',
@@ -1376,9 +1381,14 @@ export const translations = {
       finishButton: 'Finish',
       steps: {
         upload: {
-          title: 'Upload Area & Sample Datasets (Demo)',
+          title: 'CSV / Excel Upload Area',
           description:
-            'Upload your CSV or Excel file here—everything runs 100% locally in your browser so your data stays private. Or pick a sample dataset (demo) from the sidebar.',
+            'Drag & drop or select your CSV/Excel file here. All data is processed 100% locally in your browser without a server to keep your privacy safe.',
+        },
+        sampleDatasets: {
+          title: 'Sample Datasets (Demo)',
+          description:
+            "Don't have a file yet? Click any dummy dataset in this sidebar to instantly try data quality auditing, 1-Click Auto-Fix, and Mini-BI charts.",
         },
         healthScore: {
           title: 'Data Health Score & Target',
