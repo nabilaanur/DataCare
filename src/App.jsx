@@ -1249,16 +1249,21 @@ function App() {
           aria-labelledby="preset-nav-heading"
           className="flex-1 px-4 py-5 sm:py-6"
         >
-          <div className="mb-3 flex items-center justify-between px-2">
-            <h2
-              id="preset-nav-heading"
-              className="font-heading text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-400"
-            >
-              {t.presetsHeading}
-            </h2>
-            <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-500">
-              {PRESET_DATASETS.length}
-            </span>
+          <div className="mb-3 px-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="preset-nav-heading"
+                className="font-heading text-xs font-semibold tracking-wide text-slate-700 dark:text-slate-300"
+              >
+                {t.presetsHeading}
+              </h2>
+              <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {PRESET_DATASETS.length}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+              {t.presetsSubtitle}
+            </p>
           </div>
 
           <ul className="space-y-2">

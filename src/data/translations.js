@@ -123,9 +123,10 @@ export const translations = {
       clearConfirmCancel: 'Batal',
       emptyTitle: 'Belum ada riwayat pekerjaan',
       emptyMessage:
-        'Unggah file CSV/Excel atau buka preset untuk mulai bekerja. Progres pembersihan dan grafik akan tersimpan otomatis selama 30 hari.',
+        'Unggah file CSV/Excel atau buka contoh data (demo) untuk mulai bekerja. Progres pembersihan dan grafik akan tersimpan otomatis selama 30 hari.',
     },
-    presetsHeading: 'Preset Dataset Cepat',
+    presetsHeading: 'Contoh Data (Demo)',
+    presetsSubtitle: 'Data dummy untuk langsung mencoba fitur audit & grafik.',
     activePresetBadge: 'Aktif',
     sidebarFooter: '100% Lokal di Browser • Tanpa Server',
     workspaceEyebrow:
@@ -135,7 +136,7 @@ export const translations = {
     themeToLight: 'Mode Terang',
     welcomeTitle: 'Mulai Pemeriksaan Kualitas Data',
     welcomeDescription:
-      'Unggah file CSV atau Excel (.xlsx/.xls) operasional Anda, atau pilih salah satu preset di sidebar untuk melihat preview data dan menjalankan audit kualitas otomatis.',
+      'Unggah file CSV atau Excel (.xlsx/.xls) operasional Anda, atau pilih salah satu contoh data (demo) di sidebar untuk melihat preview data dan menjalankan audit kualitas otomatis.',
     uploadTitle: 'Unggah Dataset CSV / Excel',
     uploadSubtitle:
       'Siap membaca file .csv, .xlsx, dan .xls langsung di browser.',
@@ -166,7 +167,7 @@ export const translations = {
     },
     qcInfoTitle: 'Apa yang Diperiksa DataCare?',
     qcModuleBadge: '4 MODUL',
-    datasetSourcePreset: 'Preset Dataset',
+    datasetSourcePreset: 'Contoh Data (Demo)',
     datasetSourceUpload: 'File Unggahan',
     sheetLabel: 'Sheet',
     rowsLabel: 'Baris',
@@ -596,9 +597,9 @@ export const translations = {
       finishButton: 'Selesai',
       steps: {
         upload: {
-          title: 'Area Upload & Preset Cepat',
+          title: 'Area Upload & Contoh Data (Demo)',
           description:
-            'Unggah file CSV atau Excel Anda di sini—semua diproses 100% lokal di browser agar privasi tetap terjaga. Anda juga bisa langsung mencoba lewat Preset Dataset Cepat di sidebar.',
+            'Unggah file CSV atau Excel Anda di sini—semua diproses 100% lokal di browser agar privasi tetap terjaga. Anda juga bisa langsung mencoba lewat contoh data (demo) di sidebar.',
         },
         healthScore: {
           title: 'Data Health Score & Target',
@@ -805,9 +806,10 @@ export const translations = {
       clearConfirmCancel: 'Cancel',
       emptyTitle: 'No workspace history yet',
       emptyMessage:
-        'Upload a CSV/Excel file or open a preset to get started. Your cleaning progress and charts will auto-save locally for 30 days.',
+        'Upload a CSV/Excel file or open a sample dataset (demo) to get started. Your cleaning progress and charts will auto-save locally for 30 days.',
     },
-    presetsHeading: 'Quick Dataset Presets',
+    presetsHeading: 'Sample Datasets (Demo)',
+    presetsSubtitle: 'Dummy datasets to try auditing & charts instantly.',
     activePresetBadge: 'Active',
     sidebarFooter: '100% Local in Browser • No Server',
     workspaceEyebrow:
@@ -817,7 +819,7 @@ export const translations = {
     themeToLight: 'Light Mode',
     welcomeTitle: 'Start Your Data Quality Check',
     welcomeDescription:
-      'Upload your operational CSV or Excel (.xlsx/.xls) file, or pick a preset from the sidebar to preview your table and run automated quality auditing.',
+      'Upload your operational CSV or Excel (.xlsx/.xls) file, or pick a sample dataset (demo) from the sidebar to preview your table and run automated quality auditing.',
     uploadTitle: 'Upload CSV / Excel Dataset',
     uploadSubtitle:
       'Ready to read .csv, .xlsx, and .xls files directly in your browser.',
@@ -848,7 +850,7 @@ export const translations = {
     },
     qcInfoTitle: 'What Does DataCare Check?',
     qcModuleBadge: '4 MODULES',
-    datasetSourcePreset: 'Preset Dataset',
+    datasetSourcePreset: 'Sample Dataset (Demo)',
     datasetSourceUpload: 'Uploaded File',
     sheetLabel: 'Sheet',
     rowsLabel: 'Rows',
@@ -1278,9 +1280,9 @@ export const translations = {
       finishButton: 'Finish',
       steps: {
         upload: {
-          title: 'Upload Area & Quick Presets',
+          title: 'Upload Area & Sample Datasets (Demo)',
           description:
-            'Upload your CSV or Excel file here—everything runs 100% locally in your browser so your data stays private. Or pick a Quick Dataset Preset from the sidebar.',
+            'Upload your CSV or Excel file here—everything runs 100% locally in your browser so your data stays private. Or pick a sample dataset (demo) from the sidebar.',
         },
         healthScore: {
           title: 'Data Health Score & Target',
