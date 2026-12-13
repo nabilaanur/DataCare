@@ -104,13 +104,20 @@ function findColumn(columns, candidates) {
   )
 }
 
-function formatCategoryKey(rawValue, emptyLabel) {
+const MAX_CATEGORY_ITEMS = 15
+const MAX_TREND_POINTS = 100
+const TARGET_SAMPLED_POINTS = 60
+
+export const EMPTY_CATEGORY_TOKEN = '__DATACARE_EMPTY__'
+export const OTHERS_CATEGORY_TOKEN = '__DATACARE_OTHERS__'
+
+function formatCategoryKey(rawValue) {
   if (
     rawValue === null ||
     rawValue === undefined ||
     String(rawValue).trim() === ''
   ) {
-    return { key: '__EMPTY__', label: emptyLabel, isEmpty: true }
+    return { key: EMPTY_CATEGORY_TOKEN, label: EMPTY_CATEGORY_TOKEN, isEmpty: true }
   }
   const rawStr = String(rawValue)
   return { key: rawStr, label: rawStr, isEmpty: false }
@@ -373,13 +380,14 @@ export function buildDefaultChartSpecs(dataset) {
   ]
 }
 
-function buildQcStatusDistribution(qcReport, qcLabels) {
+function buildQcStatusDistribution(qcReport) {
   const rowResults = qcReport?.rowResults ?? []
   let clean = 0
   let warningOnly = 0
   let error = 0
 
-  rowResults.forEach((res) => {
+  for (let i = 0; i < rowResults.length; i += 1) {
+    const res = rowResults[i]
     if (res.hasError) {
       error += 1
     } else if (res.hasWarning) {
@@ -387,19 +395,20 @@ function buildQcStatusDistribution(qcReport, qcLabels) {
     } else {
       clean += 1
     }
-  })
+  }
 
   const total = rowResults.length
   return [
-    { name: qcLabels.clean, rawName: qcLabels.clean, value: clean, rowCount: clean, tone: 'clean' },
+    { name: 'clean', rawName: 'clean', qcStatusKey: 'clean', value: clean, rowCount: clean, tone: 'clean' },
     {
-      name: qcLabels.warning,
-      rawName: qcLabels.warning,
+      name: 'warning',
+      rawName: 'warning',
+      qcStatusKey: 'warning',
       value: warningOnly,
       rowCount: warningOnly,
       tone: 'warning',
     },
-    { name: qcLabels.error, rawName: qcLabels.error, value: error, rowCount: error, tone: 'error' },
+    { name: 'error', rawName: 'error', qcStatusKey: 'error', value: error, rowCount: error, tone: 'error' },
   ]
     .filter((item) => item.value > 0)
     .map((item) => ({
@@ -420,7 +429,7 @@ function buildQcIssuesPerColumn(dataset, qcReport) {
     })
   })
 
-  return Array.from(counts.entries())
+  const sorted = Array.from(counts.entries())
     .map(([col, value]) => ({
       name: col,
       rawName: col,
@@ -429,7 +438,62 @@ function buildQcIssuesPerColumn(dataset, qcReport) {
     }))
     .filter((item) => item.value > 0)
     .sort((a, b) => b.value - a.value)
-    .slice(0, 12)
+
+  return {
+    data: sorted.slice(0, MAX_CATEGORY_ITEMS),
+    totalUniqueCategories: sorted.length,
+    isCappedToTop: sorted.length > MAX_CATEGORY_ITEMS,
+  }
+}
+
+function downsampleSequentialSeries(items, aggregation, targetPoints) {
+  const count = items.length
+  if (count <= targetPoints) return items
+
+  const bucketSize = count / targetPoints
+  const sampled = []
+
+  for (let i = 0; i < targetPoints; i += 1) {
+    const start = Math.floor(i * bucketSize)
+    const end =
+      i === targetPoints - 1
+        ? count
+        : Math.max(start + 1, Math.floor((i + 1) * bucketSize))
+    const slice = items.slice(start, end)
+    if (slice.length === 0) continue
+
+    const totalRows = slice.reduce((acc, item) => acc + item.rowCount, 0)
+    const totalValid = slice.reduce(
+      (acc, item) => acc + (item.validValueCount ?? item.rowCount),
+      0,
+    )
+    let value
+    if (aggregation === 'avg') {
+      const sumAvg = slice.reduce((acc, item) => acc + item.value, 0)
+      value = Math.round((sumAvg / slice.length) * 100) / 100
+    } else {
+      const sumVal = slice.reduce((acc, item) => acc + item.value, 0)
+      value = Math.round(sumVal * 100) / 100
+    }
+
+    const first = slice[0]
+    const last = slice[slice.length - 1]
+    const label =
+      slice.length === 1 || first.name === last.name
+        ? first.name
+        : `${first.name} – ${last.name}`
+
+    sampled.push({
+      name: first.name,
+      rawName: label,
+      isEmpty: false,
+      value,
+      rowCount: totalRows,
+      validValueCount: totalValid,
+    })
+  }
+
+  return sampled
 }
 
 function shouldSortSequentially(chartType, categoryColumn, items) {
@@ -447,21 +511,33 @@ function shouldSortSequentially(chartType, categoryColumn, items) {
 
 /**
  * Computes chart series data in real time for any default or custom chart spec.
+ * Uses language-independent sentinel tokens so UI theme/language toggles do not
+ * force re-aggregation of large datasets.
  */
-export function computeChartSeries(dataset, qcReport, spec, labels) {
+export function computeChartSeries(dataset, qcReport, spec) {
   if (spec.fallbackKind === 'qc-status') {
+    const data = buildQcStatusDistribution(qcReport)
     return {
-      data: buildQcStatusDistribution(qcReport, labels.qcStatus),
+      data,
       excludedRows: 0,
       isCurrency: false,
+      totalUniqueCategories: data.length,
+      topCategoryLimit: MAX_CATEGORY_ITEMS,
+      isCappedToTop: false,
+      sampledFromPoints: null,
     }
   }
 
   if (spec.fallbackKind === 'qc-columns') {
+    const res = buildQcIssuesPerColumn(dataset, qcReport)
     return {
-      data: buildQcIssuesPerColumn(dataset, qcReport),
+      data: res.data,
       excludedRows: 0,
       isCurrency: false,
+      totalUniqueCategories: res.totalUniqueCategories,
+      topCategoryLimit: MAX_CATEGORY_ITEMS,
+      isCappedToTop: res.isCappedToTop,
+      sampledFromPoints: null,
     }
   }
 
@@ -473,30 +549,37 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
     (aggregation === 'sum' || aggregation === 'avg') && Boolean(valueCol)
 
   if (!categoryCol || rows.length === 0) {
-    return { data: [], excludedRows: 0, isCurrency: false }
+    return {
+      data: [],
+      excludedRows: 0,
+      isCurrency: false,
+      totalUniqueCategories: 0,
+      topCategoryLimit: MAX_CATEGORY_ITEMS,
+      isCappedToTop: false,
+      sampledFromPoints: null,
+    }
   }
 
   const buckets = new Map()
   let excludedRows = 0
 
-  rows.forEach((row) => {
-    const { key, label, isEmpty } = formatCategoryKey(
-      row[categoryCol],
-      labels.emptyCategory,
-    )
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i]
+    const { key, label, isEmpty } = formatCategoryKey(row[categoryCol])
 
-    if (!buckets.has(key)) {
-      buckets.set(key, {
+    let bucket = buckets.get(key)
+    if (!bucket) {
+      bucket = {
         name: label,
         rawName: label,
         isEmpty,
         rowCount: 0,
         validValueCount: 0,
         sumValue: 0,
-      })
+      }
+      buckets.set(key, bucket)
     }
 
-    const bucket = buckets.get(key)
     bucket.rowCount += 1
 
     if (useNumericAgg) {
@@ -509,7 +592,7 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
         excludedRows += 1
       }
     }
-  })
+  }
 
   let items = Array.from(buckets.values()).map((bucket) => {
     let value = bucket.rowCount
@@ -540,7 +623,14 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
     }
   }
 
-  if (shouldSortSequentially(spec.chartType, categoryCol, items)) {
+  const totalUniqueCategories = items.length
+  const isSequentialTrend = shouldSortSequentially(
+    spec.chartType,
+    categoryCol,
+    items,
+  )
+
+  if (isSequentialTrend) {
     items.sort((a, b) => {
       if (a.isEmpty !== b.isEmpty) return a.isEmpty ? 1 : -1
       const numA = parseNumericValue(a.rawName)
@@ -557,21 +647,35 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
     })
   }
 
-  // Cap item counts for clean rendering
-  if (spec.chartType === 'donut' && items.length > 7) {
+  let isCappedToTop = false
+  let sampledFromPoints = null
+
+  if (isSequentialTrend) {
+    // Smoothly downsample dense time/numeric trends (> 100 points) to ~60 buckets
+    if (items.length > MAX_TREND_POINTS) {
+      sampledFromPoints = items.length
+      items = downsampleSequentialSeries(
+        items,
+        aggregation,
+        TARGET_SAMPLED_POINTS,
+      )
+    }
+  } else if (items.length > MAX_CATEGORY_ITEMS) {
+    // Cap all categorical charts (Bar, Donut, categorical Line/Area) to Top 15 (+ Others for additive metrics)
+    isCappedToTop = true
     if (aggregation === 'avg') {
-      items = items.slice(0, 7)
+      items = items.slice(0, MAX_CATEGORY_ITEMS)
     } else {
-      const head = items.slice(0, 6)
-      const tail = items.slice(6)
+      const head = items.slice(0, MAX_CATEGORY_ITEMS)
+      const tail = items.slice(MAX_CATEGORY_ITEMS)
       const tailValue =
         Math.round(tail.reduce((acc, item) => acc + item.value, 0) * 100) / 100
       const tailRows = tail.reduce((acc, item) => acc + item.rowCount, 0)
       items = [
         ...head,
         {
-          name: labels.othersCategory,
-          rawName: labels.othersCategory,
+          name: OTHERS_CATEGORY_TOKEN,
+          rawName: OTHERS_CATEGORY_TOKEN,
           isEmpty: false,
           isOthers: true,
           value: tailValue,
@@ -580,16 +684,12 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
         },
       ]
     }
-  } else if (spec.chartType === 'bar' && items.length > 12) {
-    items = items.slice(0, 12)
-  } else if (
-    (spec.chartType === 'line' || spec.chartType === 'area') &&
-    items.length > 20
-  ) {
-    items = items.slice(0, 20)
   }
 
-  const totalMetric = items.reduce((acc, item) => acc + Math.max(0, item.value), 0)
+  const totalMetric = items.reduce(
+    (acc, item) => acc + Math.max(0, item.value),
+    0,
+  )
   const finalData = items.map((item) => ({
     ...item,
     sharePercent:
@@ -602,5 +702,9 @@ export function computeChartSeries(dataset, qcReport, spec, labels) {
     data: finalData,
     excludedRows,
     isCurrency: useNumericAgg && isCurrencyColumn(valueCol),
+    totalUniqueCategories,
+    topCategoryLimit: MAX_CATEGORY_ITEMS,
+    isCappedToTop,
+    sampledFromPoints,
   }
 }

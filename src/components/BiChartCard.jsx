@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { memo, useId, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AreaChart as AreaChartIcon,
@@ -29,7 +29,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { computeChartSeries } from '../utils/biChartBuilder'
+import {
+  EMPTY_CATEGORY_TOKEN,
+  OTHERS_CATEGORY_TOKEN,
+  computeChartSeries,
+} from '../utils/biChartBuilder'
 import {
   generateDonutPalette,
   resolveChartColor,
@@ -401,24 +405,43 @@ function BiChartCard({
   const xAxisTitle = resolveXAxisLabel(spec, copy)
   const yAxisTitle = resolveYAxisLabel(spec, copy)
 
-  const series = useMemo(
-    () =>
-      computeChartSeries(dataset, qcReport, spec, {
-        emptyCategory: copy.emptyCategory,
-        othersCategory: copy.othersCategory,
-        qcStatus: copy.qcStatus,
-      }),
-    [
-      dataset,
-      qcReport,
-      spec,
-      copy.emptyCategory,
-      copy.othersCategory,
-      copy.qcStatus,
-    ],
+  // Heavy aggregation is memoized strictly against dataset, qcReport, and spec
+  // so theme/language/UI toggles never re-scan large datasets.
+  const rawSeries = useMemo(
+    () => computeChartSeries(dataset, qcReport, spec),
+    [dataset, qcReport, spec],
   )
 
-  const { data, excludedRows, isCurrency } = series
+  const data = useMemo(
+    () =>
+      rawSeries.data.map((item) => {
+        if (item.qcStatusKey) {
+          const translated = copy.qcStatus[item.qcStatusKey] ?? item.name
+          return { ...item, name: translated, rawName: translated }
+        }
+        if (item.name === EMPTY_CATEGORY_TOKEN) {
+          return { ...item, name: copy.emptyCategory, rawName: copy.emptyCategory }
+        }
+        if (item.name === OTHERS_CATEGORY_TOKEN) {
+          return {
+            ...item,
+            name: copy.othersCategory,
+            rawName: copy.othersCategory,
+          }
+        }
+        return item
+      }),
+    [rawSeries.data, copy.emptyCategory, copy.othersCategory, copy.qcStatus],
+  )
+
+  const {
+    excludedRows,
+    isCurrency,
+    totalUniqueCategories,
+    topCategoryLimit,
+    isCappedToTop,
+    sampledFromPoints,
+  } = rawSeries
   const seriesColor = resolveChartColor(spec.chartColor)
   const donutPalette = useMemo(
     () => generateDonutPalette(seriesColor),
@@ -556,10 +579,13 @@ function BiChartCard({
     return formatCompactNumber(Number(val), isCurrency, lang)
   }
 
+  const isDenseTrend =
+    (spec.chartType === 'line' || spec.chartType === 'area') && data.length > 24
+
   const xAxisConfig = {
     dataKey: 'name',
     tickFormatter: (val) => formatDisplayLabel(val),
-    interval: 0,
+    interval: isDenseTrend ? 'preserveStartEnd' : 0,
     angle: needsAngledTicks ? -30 : 0,
     textAnchor: needsAngledTicks ? 'end' : 'middle',
     height: xAxisHeight,
@@ -662,6 +688,20 @@ function BiChartCard({
             <p className="mt-0.5 truncate text-xs text-slate-600 group-data-[transparent-export=true]/card:overflow-visible group-data-[transparent-export=true]/card:whitespace-normal dark:text-slate-300">
               {subtitle}
             </p>
+            {isCappedToTop && (
+              <p className="mt-1 font-mono text-[11px] font-medium text-[#0D9488] dark:text-teal-300">
+                {copy.topCategoriesNotice
+                  .replace('{limit}', String(topCategoryLimit))
+                  .replace('{total}', totalUniqueCategories.toLocaleString())}
+              </p>
+            )}
+            {sampledFromPoints && (
+              <p className="mt-1 font-mono text-[11px] font-medium text-[#0D9488] dark:text-teal-300">
+                {copy.sampledTrendNotice
+                  .replace('{shown}', data.length.toLocaleString())
+                  .replace('{total}', sampledFromPoints.toLocaleString())}
+              </p>
+            )}
           </div>
         </div>
 
@@ -797,21 +837,27 @@ function BiChartCard({
                   dataKey="value"
                   stroke={seriesColor}
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: seriesColor, strokeWidth: 0 }}
-                  activeDot={{ r: 6, fill: seriesColor }}
-                  animationDuration={350}
+                  dot={
+                    isDenseTrend
+                      ? false
+                      : { r: 4, fill: seriesColor, strokeWidth: 0 }
+                  }
+                  activeDot={{ r: 5, fill: seriesColor }}
+                  animationDuration={isDenseTrend ? 0 : 350}
                 >
-                  <LabelList
-                    dataKey="value"
-                    position="top"
-                    offset={10}
-                    formatter={formatDataLabel}
-                    style={{
-                      fill: dataLabelFill,
-                      fontSize: 11,
-                      fontWeight: 600,
-                    }}
-                  />
+                  {!isDenseTrend && (
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      offset={10}
+                      formatter={formatDataLabel}
+                      style={{
+                        fill: dataLabelFill,
+                        fontSize: 11,
+                        fontWeight: 600,
+                      }}
+                    />
+                  )}
                 </Line>
               </LineChart>
             ) : spec.chartType === 'area' ? (
@@ -860,19 +906,21 @@ function BiChartCard({
                   strokeWidth={2.5}
                   fill={`url(#${areaGradientId})`}
                   activeDot={{ r: 5, fill: seriesColor }}
-                  animationDuration={350}
+                  animationDuration={isDenseTrend ? 0 : 350}
                 >
-                  <LabelList
-                    dataKey="value"
-                    position="top"
-                    offset={10}
-                    formatter={formatDataLabel}
-                    style={{
-                      fill: dataLabelFill,
-                      fontSize: 11,
-                      fontWeight: 600,
-                    }}
-                  />
+                  {!isDenseTrend && (
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      offset={10}
+                      formatter={formatDataLabel}
+                      style={{
+                        fill: dataLabelFill,
+                        fontSize: 11,
+                        fontWeight: 600,
+                      }}
+                    />
+                  )}
                 </Area>
               </AreaChart>
             ) : (
@@ -958,4 +1006,4 @@ function BiChartCard({
   )
 }
 
-export default BiChartCard
+export default memo(BiChartCard)

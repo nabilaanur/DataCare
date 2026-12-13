@@ -8,9 +8,12 @@ import {
   BarChart3,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Columns3,
   Database,
   Download,
+  Eye,
   FileSpreadsheet,
   FileText,
   Filter,
@@ -31,11 +34,17 @@ import {
   exportDatasetToCsv,
   exportDatasetToExcel,
 } from '../utils/exportDataset'
+import {
+  MAX_HEADER_CANDIDATE_ROWS,
+  buildHeaderRowPreviewText,
+} from '../utils/parseDataFile'
 import AuditTrailPanel from './AuditTrailPanel'
 import BusinessImpactPanel from './BusinessImpactPanel'
+import HeaderRowPreviewModal from './HeaderRowPreviewModal'
 import MiniBiDashboard from './MiniBiDashboard'
 
-const MAX_PREVIEW_ROWS = 500
+const PAGE_SIZE_OPTIONS = [25, 50, 100]
+const DEFAULT_PAGE_SIZE = 50
 const READINESS_THRESHOLD = 90
 const CAUTION_THRESHOLD = 70
 
@@ -234,6 +243,7 @@ function DataPreviewTable({
   onRestoreOriginal,
   onDismissFeedback,
   onUpdateCell,
+  onChangeHeaderRow,
   onAddChart,
   onUpdateChart,
   onDeleteChart,
@@ -249,17 +259,23 @@ function DataPreviewTable({
   const activeTab = controlledActiveTab ?? internalActiveTab
   const setActiveTab = onTabChange ?? setInternalActiveTab
   const [filterMode, setFilterMode] = useState('all')
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [currentPage, setCurrentPage] = useState(1)
   const [tooltip, setTooltip] = useState(null)
   const [editingCell, setEditingCell] = useState(null)
   const [draftValue, setDraftValue] = useState('')
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false)
   const [pendingExportFormat, setPendingExportFormat] = useState(null)
   const [exportFeedback, setExportFeedback] = useState(null)
+  const [isHeaderPreviewOpen, setIsHeaderPreviewOpen] = useState(false)
 
   const closeTimerRef = useRef(null)
   const skipNextBlurCommitRef = useRef(false)
   const exportMenuRef = useRef(null)
+  const tableScrollRef = useRef(null)
   const tooltipId = useId()
+  const pageSizeSelectId = useId()
+  const headerRowSelectId = useId()
 
   const { summary, rowResults } = qcReport
   const totalRows = summary.totalRows
@@ -298,6 +314,38 @@ function DataPreviewTable({
     () => calculateBusinessImpact(dataset, qcReport),
     [dataset, qcReport],
   )
+
+  const canSelectHeaderRow =
+    dataset.sourceType === 'upload' &&
+    Array.isArray(dataset.rawRows) &&
+    dataset.rawRows.length > 1 &&
+    Boolean(onChangeHeaderRow)
+
+  const currentHeaderRowIndex =
+    typeof dataset.headerRowIndex === 'number' ? dataset.headerRowIndex : 0
+
+  const headerRowOptions = useMemo(() => {
+    if (!canSelectHeaderRow) return []
+    const maxOptions = Math.min(
+      MAX_HEADER_CANDIDATE_ROWS,
+      dataset.rawRows.length - 1,
+    )
+    return Array.from({ length: maxOptions }, (_, idx) => {
+      const snippet = buildHeaderRowPreviewText(
+        dataset.rawRows[idx],
+        t.headerSelector.emptyRowLabel,
+      )
+      return {
+        index: idx,
+        label: `${t.headerSelector.rowOptionPrefix.replace('{row}', String(idx + 1))} — ${snippet}`,
+      }
+    })
+  }, [
+    canSelectHeaderRow,
+    dataset.rawRows,
+    t.headerSelector.emptyRowLabel,
+    t.headerSelector.rowOptionPrefix,
+  ])
 
   // Dismiss tooltip on Escape (WCAG 1.4.13 Dismissible)
   useEffect(() => {
@@ -371,10 +419,35 @@ function DataPreviewTable({
     return entries
   }, [dataset.rows, rowResults, filterMode])
 
-  const visibleEntries =
-    filteredEntries.length > MAX_PREVIEW_ROWS
-      ? filteredEntries.slice(0, MAX_PREVIEW_ROWS)
-      : filteredEntries
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / pageSize))
+  const safePage = Math.min(currentPage, totalPages)
+  const pageStartIndex = (safePage - 1) * pageSize
+  const pageEndIndex = Math.min(filteredEntries.length, pageStartIndex + pageSize)
+
+  const visibleEntries = useMemo(
+    () => filteredEntries.slice(pageStartIndex, pageStartIndex + pageSize),
+    [filteredEntries, pageStartIndex, pageSize],
+  )
+
+  const handleGoToPage = (nextPage) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages)
+    setTooltip(null)
+    setEditingCell(null)
+    setCurrentPage(clamped)
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollTop = 0
+    }
+  }
+
+  const handleChangePageSize = (nextSize) => {
+    setTooltip(null)
+    setEditingCell(null)
+    setPageSize(nextSize)
+    setCurrentPage(1)
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollTop = 0
+    }
+  }
 
   const cancelTooltipClose = () => {
     if (closeTimerRef.current) {
@@ -1326,6 +1399,7 @@ function DataPreviewTable({
                     setTooltip(null)
                     setEditingCell(null)
                     setFilterMode(option.id)
+                    setCurrentPage(1)
                   }}
                   aria-pressed={isSelected}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0D9488] ${
@@ -1350,6 +1424,49 @@ function DataPreviewTable({
           </div>
         </div>
 
+        {/* Header Row Selector Strip (Uploaded CSV/Excel files only, right above table header) */}
+        {canSelectHeaderRow && (
+          <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-slate-50/90 px-4 py-3 transition-colors duration-200 dark:border-white/10 dark:bg-[#0F172A]/80 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+              <label
+                htmlFor={headerRowSelectId}
+                className="shrink-0 text-xs font-semibold text-slate-700 dark:text-slate-200"
+              >
+                {t.headerSelector.label}
+              </label>
+              <select
+                id={headerRowSelectId}
+                value={currentHeaderRowIndex}
+                onChange={(event) => {
+                  setTooltip(null)
+                  setEditingCell(null)
+                  onChangeHeaderRow(Number(event.target.value))
+                }}
+                className="w-full min-w-0 flex-1 cursor-pointer truncate rounded-xl border border-slate-300/90 bg-white px-3 py-1.5 font-mono text-xs text-slate-800 shadow-2xs transition-colors hover:border-[#0D9488]/60 focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none dark:border-white/15 dark:bg-[#1E293B] dark:text-slate-100 dark:hover:border-teal-400/50 dark:focus:border-teal-400"
+              >
+                {headerRowOptions.map((opt) => (
+                  <option
+                    key={opt.index}
+                    value={opt.index}
+                    className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsHeaderPreviewOpen(true)}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-xl border border-slate-300/90 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0D9488]/55 hover:bg-teal-50/50 hover:text-[#0D9488] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-white/15 dark:bg-[#1E293B] dark:text-slate-200 dark:hover:border-teal-400/55 dark:hover:bg-slate-800 dark:hover:text-teal-300 sm:self-auto"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.headerSelector.previewButton}</span>
+            </button>
+          </div>
+        )}
+
         {visibleEntries.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
@@ -1364,6 +1481,7 @@ function DataPreviewTable({
           </div>
         ) : (
           <div
+            ref={tableScrollRef}
             tabIndex={0}
             role="region"
             aria-labelledby="preview-table-heading"
@@ -1548,12 +1666,67 @@ function DataPreviewTable({
           </div>
         )}
 
-        {filteredEntries.length > MAX_PREVIEW_ROWS && (
-          <div className="border-t border-slate-200/80 bg-slate-50/80 px-5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400">
-            {t.previewTruncatedNotice.replace(
-              '{total}',
-              filteredEntries.length.toLocaleString(),
-            )}
+        {filteredEntries.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/90 px-4 py-3 text-xs text-slate-600 dark:border-white/10 dark:bg-[#0F172A]/80 dark:text-slate-300 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="inline-flex items-center gap-2">
+                <label
+                  htmlFor={pageSizeSelectId}
+                  className="font-medium text-slate-600 dark:text-slate-300"
+                >
+                  {t.pagination.rowsPerPageLabel}
+                </label>
+                <select
+                  id={pageSizeSelectId}
+                  value={pageSize}
+                  onChange={(event) =>
+                    handleChangePageSize(Number(event.target.value))
+                  }
+                  className="cursor-pointer rounded-lg border border-slate-300/90 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 shadow-2xs transition-colors focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/20 focus:outline-none dark:border-white/15 dark:bg-[#1E293B] dark:text-slate-100"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option
+                      key={size}
+                      value={size}
+                      className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <p className="font-mono text-[11.5px] text-slate-600 tabular-nums dark:text-slate-300">
+                {t.pagination.summary
+                  .replace('{page}', safePage.toLocaleString())
+                  .replace('{totalPages}', totalPages.toLocaleString())
+                  .replace('{start}', (pageStartIndex + 1).toLocaleString())
+                  .replace('{end}', pageEndIndex.toLocaleString())
+                  .replace('{total}', filteredEntries.length.toLocaleString())}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => handleGoToPage(safePage - 1)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-300/90 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0D9488]/50 hover:bg-teal-50/40 hover:text-[#0D9488] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 dark:border-white/15 dark:bg-[#1E293B] dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:bg-slate-800 dark:disabled:border-white/10 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-500"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.pagination.previousButton}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => handleGoToPage(safePage + 1)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-300/90 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0D9488]/50 hover:bg-teal-50/40 hover:text-[#0D9488] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 dark:border-white/15 dark:bg-[#1E293B] dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:bg-slate-800 dark:disabled:border-white/10 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-500"
+              >
+                <span>{t.pagination.nextButton}</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -1693,6 +1866,20 @@ function DataPreviewTable({
             </div>
           </div>
         </div>
+      )}
+      {/* First 10 Raw Rows Preview Modal for Header Row Selection */}
+      {isHeaderPreviewOpen && canSelectHeaderRow && (
+        <HeaderRowPreviewModal
+          rawRows={dataset.rawRows}
+          selectedHeaderRowIndex={currentHeaderRowIndex}
+          copy={t.headerSelector}
+          onSelectHeaderRow={(idx) => {
+            setTooltip(null)
+            setEditingCell(null)
+            onChangeHeaderRow(idx)
+          }}
+          onClose={() => setIsHeaderPreviewOpen(false)}
+        />
       )}
     </div>
   )

@@ -44,12 +44,12 @@ import { sampleDatasets } from './data/sampleDatasets'
 import { translations } from './data/translations'
 import { autoFixDataset } from './utils/dataCleaner'
 import {
-  MAX_SAVED_SESSIONS,
   cleanupExpiredSessions,
   clearAllSessions,
   createSessionId,
   deleteSession,
   getRemainingRetentionDays,
+  isSummaryOnlySession,
   saveSession,
 } from './utils/historyDb'
 import {
@@ -64,7 +64,10 @@ import {
   startDemoSession,
   syncSessionDisplayName,
 } from './utils/localAuth'
-import { parseDataFile } from './utils/parseDataFile'
+import {
+  buildDatasetFromHeaderRow,
+  parseDataFile,
+} from './utils/parseDataFile'
 import { detectPrimaryKeyColumn, validateDataset } from './utils/qcValidator'
 
 const THEME_STORAGE_KEY = 'datacare-theme'
@@ -215,6 +218,7 @@ function App() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [historySessions, setHistorySessions] = useState([])
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false)
+  const [initialHistorySummary, setInitialHistorySummary] = useState(null)
   const [currentSessionId, setCurrentSessionId] = useState(null)
   const [saveStatus, setSaveStatus] = useState('idle')
   const [activeDataset, setActiveDataset] = useState(null)
@@ -477,7 +481,13 @@ function App() {
   }
 
   const handleResumeSession = (session) => {
-    if (!session?.currentData) return
+    if (!session) return
+    if (isSummaryOnlySession(session)) {
+      setInitialHistorySummary(session)
+      setIsHistoryModalOpen(true)
+      return
+    }
+    if (!session.currentData) return
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current)
       autoSaveTimerRef.current = null
@@ -489,6 +499,9 @@ function App() {
       sourceType: session.sourceType ?? 'upload',
       format: session.format ?? 'CSV',
       sheetName: session.sheetName ?? null,
+      rawRows: Array.isArray(session.rawMatrix) ? session.rawMatrix : null,
+      headerRowIndex:
+        typeof session.headerRowIndex === 'number' ? session.headerRowIndex : 0,
     }
 
     const restoredRaw = {
@@ -712,6 +725,64 @@ function App() {
     setCleaningFeedback({ type: 'restored' })
   }
 
+  const handleChangeHeaderRow = (nextHeaderRowIndex) => {
+    const rawRows = originalDataset?.rawRows ?? activeDataset?.rawRows
+    if (!Array.isArray(rawRows) || rawRows.length < 2) return
+    if (nextHeaderRowIndex === (activeDataset?.headerRowIndex ?? 0)) return
+
+    try {
+      const built = buildDatasetFromHeaderRow(rawRows, nextHeaderRowIndex, {
+        fallbackPrefix: lang === 'id' ? 'Kolom' : 'Column',
+      })
+
+      if (built.errorKey) {
+        pushToast({
+          type: 'warning',
+          title: t.headerSelector.invalidRowTitle,
+          message:
+            built.errorKey === 'tooManyRows'
+              ? t.errors.tooManyRows
+              : t.headerSelector.invalidRowMessage,
+        })
+        return
+      }
+
+      const nextOriginal = {
+        ...(originalDataset ?? activeDataset),
+        columns: built.columns,
+        rows: cloneRows(built.rows),
+        rawRows,
+        headerRowIndex: built.headerRowIndex,
+      }
+
+      setOriginalDataset(nextOriginal)
+      setActiveDataset({
+        ...nextOriginal,
+        rows: cloneRows(built.rows),
+      })
+      setDatasetVersion((prev) => prev + 1)
+      setHasModifications(false)
+      setAuditLogs([])
+      setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
+      setCleaningFeedback(null)
+
+      pushToast({
+        type: 'info',
+        message: t.headerSelector.updatedToast.replace(
+          '{row}',
+          String(built.headerRowIndex + 1),
+        ),
+      })
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        title: t.headerSelector.invalidRowTitle,
+        message: t.errors.parseError,
+        detail: error?.message ? String(error.message) : undefined,
+      })
+    }
+  }
+
   const handleUpdateCell = (rowIndex, column, rawInput) => {
     if (!activeDataset || !activeDataset.rows[rowIndex]) return
 
@@ -851,7 +922,16 @@ function App() {
     }
     setSaveStatus('saving')
     try {
-      const saved = await saveSession({
+      const beforeSummary = initialQcSummary ?? qcReport.summary
+      const beforeIssues =
+        (beforeSummary.errorCellCount ?? 0) +
+        (beforeSummary.warningCellCount ?? 0)
+      const afterIssues =
+        (qcReport.summary.errorCellCount ?? 0) +
+        (qcReport.summary.warningCellCount ?? 0)
+      const issuesResolved = Math.max(0, beforeIssues - afterIssues)
+
+      const result = await saveSession({
         id: currentSessionId,
         fileName: activeDataset.fileName,
         presetId:
@@ -861,7 +941,23 @@ function App() {
         sheetName: activeDataset.sheetName ?? null,
         savedAt: Date.now(),
         rowCount: activeDataset.rows.length,
+        columnCount: activeDataset.columns.length,
         healthScore: qcReport.summary.healthScore,
+        beforeSummary: {
+          healthScore: beforeSummary.healthScore,
+          totalRows: beforeSummary.totalRows,
+          totalIssues: beforeIssues,
+          errorCellCount: beforeSummary.errorCellCount,
+          warningCellCount: beforeSummary.warningCellCount,
+        },
+        afterSummary: {
+          healthScore: qcReport.summary.healthScore,
+          totalRows: qcReport.summary.totalRows,
+          totalIssues: afterIssues,
+          errorCellCount: qcReport.summary.errorCellCount,
+          warningCellCount: qcReport.summary.warningCellCount,
+        },
+        issuesResolved,
         rawData: {
           columns: originalDataset.columns,
           rows: originalDataset.rows,
@@ -870,16 +966,33 @@ function App() {
           columns: activeDataset.columns,
           rows: activeDataset.rows,
         },
+        rawMatrix: Array.isArray(originalDataset.rawRows)
+          ? originalDataset.rawRows
+          : null,
+        headerRowIndex:
+          typeof activeDataset.headerRowIndex === 'number'
+            ? activeDataset.headerRowIndex
+            : 0,
         auditLogs,
         dashboardCharts,
       })
 
-      if (saved) {
-        setHistorySessions((prev) => {
-          const withoutCurrent = prev.filter((item) => item.id !== saved.id)
-          return [saved, ...withoutCurrent].slice(0, MAX_SAVED_SESSIONS)
-        })
+      if (result && !result.failed && result.session) {
+        setHistorySessions(result.sessions)
         setSaveStatus('saved')
+        if (result.downgradedToSummary) {
+          pushToast({
+            type: 'warning',
+            message: t.history.quotaSummaryToast,
+          })
+        } else if (result.quotaRecovered) {
+          pushToast({
+            type: 'info',
+            message: t.history.quotaTrimmedToast,
+          })
+        }
+      } else {
+        setSaveStatus('idle')
       }
     } catch {
       setSaveStatus('idle')
@@ -888,10 +1001,14 @@ function App() {
     isDemoMode,
     activeDataset,
     originalDataset,
+    initialQcSummary,
     currentSessionId,
     qcReport,
     auditLogs,
     dashboardCharts,
+    pushToast,
+    t.history.quotaSummaryToast,
+    t.history.quotaTrimmedToast,
   ])
 
   // Debounced 2-second auto-save whenever data, audit logs, or charts change (disabled in Demo Mode)
@@ -1222,7 +1339,10 @@ function App() {
             <button
               type="button"
               data-tour="sidebar-history"
-              onClick={() => setIsHistoryModalOpen(true)}
+              onClick={() => {
+                setInitialHistorySummary(null)
+                setIsHistoryModalOpen(true)
+              }}
               aria-label={t.history.openAriaLabel}
               title={t.history.openAriaLabel}
               className="relative inline-flex h-[46px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-slate-700 transition-all duration-150 hover:border-[#0D9488]/60 hover:bg-teal-50/40 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-slate-800 dark:bg-slate-800/55 dark:text-slate-300 dark:hover:border-teal-500/55 dark:hover:bg-slate-800 dark:hover:text-white"
@@ -1553,6 +1673,7 @@ function App() {
               onRestoreOriginal={handleRestoreOriginal}
               onDismissFeedback={() => setCleaningFeedback(null)}
               onUpdateCell={handleUpdateCell}
+              onChangeHeaderRow={handleChangeHeaderRow}
               onAddChart={handleAddChart}
               onUpdateChart={handleUpdateChart}
               onDeleteChart={handleDeleteChart}
@@ -1795,7 +1916,10 @@ function App() {
 
                     <button
                       type="button"
-                      onClick={() => setIsHistoryModalOpen(true)}
+                      onClick={() => {
+                        setInitialHistorySummary(null)
+                        setIsHistoryModalOpen(true)
+                      }}
                       className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0D9488]/50 hover:bg-teal-50 hover:text-[#0D9488] dark:border-slate-700 dark:bg-[#0F172A]/70 dark:text-[#F8FAFC] dark:hover:border-teal-400/50 dark:hover:text-teal-300"
                     >
                       <span>
@@ -1813,6 +1937,7 @@ function App() {
                       const remainingDays = getRemainingRetentionDays(
                         session.savedAt,
                       )
+                      const summaryOnly = isSummaryOnlySession(session)
                       const label =
                         session.sourceType === 'preset' && session.presetId
                           ? (t.presets[session.presetId]?.label ??
@@ -1850,7 +1975,7 @@ function App() {
                               </span>
                             </div>
 
-                            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
                               <Clock
                                 className="h-3 w-3 shrink-0"
                                 aria-hidden="true"
@@ -1877,6 +2002,11 @@ function App() {
                                   String(remainingDays),
                                 )}
                               </span>
+                              {summaryOnly && (
+                                <span className="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25">
+                                  {t.history.summaryOnlyBadge}
+                                </span>
+                              )}
                             </div>
                           </div>
 
@@ -1886,7 +2016,11 @@ function App() {
                               onClick={() => handleResumeSession(session)}
                               className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
                             >
-                              <span>{t.history.openButton}</span>
+                              <span>
+                                {summaryOnly
+                                  ? t.history.viewSummaryButton
+                                  : t.history.openButton}
+                              </span>
                               <ArrowUpRight
                                 className="h-3.5 w-3.5"
                                 aria-hidden="true"
@@ -1937,12 +2071,17 @@ function App() {
 
       {isHistoryModalOpen && (
         <HistoryModal
+          key={initialHistorySummary?.id ?? 'list'}
           sessions={historySessions}
           activeSessionId={currentSessionId}
+          initialSummarySession={initialHistorySummary}
           isDemoMode={isDemoMode}
           lang={lang}
           t={t}
-          onClose={() => setIsHistoryModalOpen(false)}
+          onClose={() => {
+            setIsHistoryModalOpen(false)
+            setInitialHistorySummary(null)
+          }}
           onResumeSession={handleResumeSession}
           onDeleteSession={handleDeleteHistorySession}
           onClearAllSessions={handleClearAllHistory}

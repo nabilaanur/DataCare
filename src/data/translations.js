@@ -91,7 +91,7 @@ export const translations = {
         modalCloseButton: 'Tutup',
         historyLockedTitle: 'Riwayat 30 Hari Nonaktif di Mode Demo',
         historyLockedDesc:
-          'Masuk atau daftar akun gratis untuk mengaktifkan penyimpanan otomatis hingga 10 sesi terbaru selama 30 hari.',
+          'Masuk atau daftar akun gratis untuk mengaktifkan penyimpanan otomatis hingga 15 sesi terbaru selama 30 hari.',
       },
     },
     history: {
@@ -99,7 +99,7 @@ export const translations = {
       openAriaLabel: 'Buka Riwayat Pekerjaan',
       modalTitle: 'Riwayat Pekerjaan',
       modalSubtitle:
-        'Menyimpan maksimal 10 sesi terbaru hingga 30 hari di browser ini.',
+        'Menyimpan maksimal 15 sesi terbaru hingga 30 hari di browser ini.',
       closeAriaLabel: 'Tutup Riwayat Pekerjaan',
       autoSavedLabel: 'Tersimpan otomatis',
       savingLabel: 'Menyimpan...',
@@ -107,13 +107,28 @@ export const translations = {
       saveNowTitle: 'Simpan sesi sekarang ke Riwayat Pekerjaan',
       recentHeading: 'Lanjutkan Pekerjaan Terakhir',
       recentSubtitle:
-        'Sesi terbaru yang tersimpan otomatis (maksimal 10 sesi · masa simpan 30 hari).',
+        'Sesi terbaru yang tersimpan otomatis (maksimal 15 sesi · masa simpan 30 hari).',
       viewAllButton: 'Lihat Semua ({count})',
       activeSessionBadge: 'Sedang Dibuka',
+      summaryOnlyBadge: 'Ringkasan Saja',
+      viewSummaryButton: 'Lihat Ringkasan',
+      summaryViewTitle: 'Ringkasan Audit Sesi',
+      backToListButton: 'Kembali ke Daftar Riwayat',
+      summaryInfoBanner:
+        'Dataset ini berukuran besar (> 1.000 baris) sehingga hanya ringkasan hasil auditnya yang disimpan agar browser tetap ringan. Unggah ulang file aslinya jika Anda ingin mengedit tabelnya.',
       rowsCount: '{count} baris',
+      colsCount: '{count} kolom',
       remainingDays: 'Tersisa {days} hari',
       auditChangesPill: '{count} perubahan',
       customChartsPill: '{count} grafik custom',
+      issuesResolvedLabel: 'Masalah Teratasi',
+      beforeAfterHeading: 'Ringkasan Sebelum vs Sesudah',
+      auditSummaryHeading: 'Ringkasan QC Audit Trail',
+      noChangesLogged: 'Belum ada perubahan data yang tercatat pada sesi ini.',
+      quotaTrimmedToast:
+        'Penyimpanan browser hampir penuh — beberapa riwayat terlama dihapus otomatis agar sesi terbaru tetap tersimpan.',
+      quotaSummaryToast:
+        'Penyimpanan browser penuh — sesi ini disimpan dalam mode Ringkasan Saja agar pekerjaan Anda tetap aman.',
       openButton: 'Buka / Lanjutkan',
       deleteAriaLabel: 'Hapus sesi ini dari riwayat',
       deleteButton: 'Hapus',
@@ -174,6 +189,27 @@ export const translations = {
     columnsLabel: 'Kolom',
     backToHomeButton: 'Kembali ke Beranda',
     resetDataButton: 'Reset / Ganti Data',
+    headerSelector: {
+      label: 'Baris Header:',
+      rowOptionPrefix: 'Baris {row}',
+      emptyRowLabel: '(baris kosong)',
+      previewButton: 'Pratinjau 10 Baris Awal',
+      modalTitle: 'Pratinjau 10 Baris Awal (Pilih Baris Header)',
+      modalSubtitle:
+        'Klik salah satu baris di bawah untuk menjadikannya judul kolom (header). Seluruh baris di bawahnya akan otomatis diproses ulang sebagai data.',
+      closeAriaLabel: 'Tutup pratinjau baris header',
+      closeButton: 'Tutup',
+      rowColumnLabel: 'Baris',
+      actionColumnLabel: 'Status / Aksi',
+      activeBadge: 'Header Aktif',
+      useAsHeaderButton: 'Jadikan Header',
+      moreColumnsNote:
+        'Menampilkan 12 kolom pertama (+{count} kolom lainnya pada file asli).',
+      updatedToast: 'Header diperbarui ke Baris {row}',
+      invalidRowTitle: 'Baris Header Tidak Valid',
+      invalidRowMessage:
+        'Baris yang dipilih tidak memiliki baris data di bawahnya. Pilih baris yang lebih atas.',
+    },
     tabs: {
       groupLabel: 'Navigasi tampilan workspace',
       qcWorkspace: 'QC Workspace',
@@ -224,6 +260,9 @@ export const translations = {
         '{count} baris dengan nilai negatif atau kosong diabaikan agar grafik tetap akurat.',
       emptyCategory: '(Kosong)',
       othersCategory: 'Lainnya',
+      topCategoriesNotice: 'Menampilkan Top {limit} dari {total} kategori unik',
+      sampledTrendNotice:
+        'Menampilkan {shown} titik ringkas dari {total} titik data',
       noChartData: 'Belum ada data yang cukup untuk ditampilkan pada grafik.',
       autoInsight: {
         label: 'Auto-Insight',
@@ -299,6 +338,13 @@ export const translations = {
       'Klik sel mana pun untuk edit manual (Enter simpan · Esc batal), atau hover sel berwarna untuk detail error.',
     previewTruncatedNotice:
       'Menampilkan 500 baris pertama dari {total} baris terfilter untuk menjaga performa.',
+    pagination: {
+      rowsPerPageLabel: 'Baris / halaman:',
+      summary:
+        'Halaman {page} dari {totalPages} • Menampilkan {start}–{end} dari {total} baris',
+      previousButton: 'Sebelumnya',
+      nextButton: 'Berikutnya',
+    },
     emptyCellLabel: 'Sel kosong',
     rowNumberHeader: '#',
     dismissErrorLabel: 'Tutup pesan kesalahan',
@@ -560,6 +606,8 @@ export const translations = {
         'Format file tidak didukung. Harap unggah file .csv atau .xlsx.',
       fileTooLarge:
         'Ukuran file melebihi 20 MB. Gunakan file yang lebih kecil agar browser tidak lambat.',
+      tooManyRows:
+        'Jumlah baris melebihi batas aman 50.000 baris. Gunakan file yang lebih ringkas atau pecah data agar browser tidak melambat.',
       emptyFile:
         'Gagal membaca file. Pastikan file tidak rusak, tidak dikunci password, dan baris pertama berisi nama kolom.',
       parseError:
@@ -644,7 +692,7 @@ export const translations = {
         history: {
           title: 'Riwayat Sesi Pekerjaan',
           description:
-            'Klik tombol Riwayat di sidebar kapan saja untuk membuka kembali hingga 10 sesi pembersihan dan grafik terbaru yang tersimpan otomatis hingga 30 hari di browser.',
+            'Klik tombol Riwayat di sidebar kapan saja untuk membuka kembali hingga 15 sesi pembersihan dan grafik terbaru yang tersimpan otomatis hingga 30 hari di browser.',
         },
       },
     },
@@ -774,7 +822,7 @@ export const translations = {
         modalCloseButton: 'Close',
         historyLockedTitle: '30-Day History Disabled in Demo Mode',
         historyLockedDesc:
-          'Sign in or register a free account to enable automatic saving of up to 10 recent sessions for 30 days.',
+          'Sign in or register a free account to enable automatic saving of up to 15 recent sessions for 30 days.',
       },
     },
     history: {
@@ -782,7 +830,7 @@ export const translations = {
       openAriaLabel: 'Open Workspace History',
       modalTitle: 'Workspace History',
       modalSubtitle:
-        'Stores up to 10 most recent sessions for 30 days in this browser.',
+        'Stores up to 15 most recent sessions for 30 days in this browser.',
       closeAriaLabel: 'Close Workspace History',
       autoSavedLabel: 'Auto-saved',
       savingLabel: 'Saving...',
@@ -790,13 +838,28 @@ export const translations = {
       saveNowTitle: 'Save current session to Workspace History now',
       recentHeading: 'Resume Recent Work',
       recentSubtitle:
-        'Your latest auto-saved sessions (up to 10 sessions · 30-day retention).',
+        'Your latest auto-saved sessions (up to 15 sessions · 30-day retention).',
       viewAllButton: 'View All ({count})',
       activeSessionBadge: 'Currently Open',
+      summaryOnlyBadge: 'Summary Only',
+      viewSummaryButton: 'View Summary',
+      summaryViewTitle: 'Session Audit Summary',
+      backToListButton: 'Back to History List',
+      summaryInfoBanner:
+        'This dataset is large (> 1,000 rows), so only its audit summary was saved to keep your browser fast. Re-upload the original file if you need to edit the table.',
       rowsCount: '{count} rows',
+      colsCount: '{count} cols',
       remainingDays: '{days} days left',
       auditChangesPill: '{count} changes',
       customChartsPill: '{count} custom charts',
+      issuesResolvedLabel: 'Issues Resolved',
+      beforeAfterHeading: 'Before vs After Summary',
+      auditSummaryHeading: 'QC Audit Trail Summary',
+      noChangesLogged: 'No data changes were recorded during this session.',
+      quotaTrimmedToast:
+        'Browser storage was nearly full — oldest sessions were automatically removed to save your latest work.',
+      quotaSummaryToast:
+        'Browser storage is full — this session was saved in Summary Only mode so your audit summary remains safe.',
       openButton: 'Open / Resume',
       deleteAriaLabel: 'Delete this session from history',
       deleteButton: 'Delete',
@@ -857,6 +920,27 @@ export const translations = {
     columnsLabel: 'Columns',
     backToHomeButton: 'Back to Home',
     resetDataButton: 'Reset / Change Data',
+    headerSelector: {
+      label: 'Header Row:',
+      rowOptionPrefix: 'Row {row}',
+      emptyRowLabel: '(empty row)',
+      previewButton: 'Preview First 10 Rows',
+      modalTitle: 'Preview First 10 Rows (Select Header Row)',
+      modalSubtitle:
+        'Click any row below to set it as the column header. All rows beneath it will automatically be re-audited as data.',
+      closeAriaLabel: 'Close header row preview',
+      closeButton: 'Close',
+      rowColumnLabel: 'Row',
+      actionColumnLabel: 'Status / Action',
+      activeBadge: 'Active Header',
+      useAsHeaderButton: 'Use as Header',
+      moreColumnsNote:
+        'Showing the first 12 columns (+{count} more columns in the original file).',
+      updatedToast: 'Header updated to Row {row}',
+      invalidRowTitle: 'Invalid Header Row',
+      invalidRowMessage:
+        'The selected row has no data rows beneath it. Please choose an earlier row.',
+    },
     tabs: {
       groupLabel: 'Workspace view navigation',
       qcWorkspace: 'QC Workspace',
@@ -906,6 +990,9 @@ export const translations = {
         '{count} rows with negative or empty values were ignored to keep the chart accurate.',
       emptyCategory: '(Empty)',
       othersCategory: 'Others',
+      topCategoriesNotice: 'Showing Top {limit} of {total} unique categories',
+      sampledTrendNotice:
+        'Showing {shown} sampled points from {total} data points',
       noChartData: 'Not enough valid data to render this chart.',
       autoInsight: {
         label: 'Auto-Insight',
@@ -981,6 +1068,13 @@ export const translations = {
       'Click any cell to edit inline (Enter to save · Esc to cancel), or hover a highlighted cell for issue details.',
     previewTruncatedNotice:
       'Showing the first 500 rows out of {total} filtered rows to keep the preview responsive.',
+    pagination: {
+      rowsPerPageLabel: 'Rows / page:',
+      summary:
+        'Page {page} of {totalPages} • Showing {start}–{end} of {total} rows',
+      previousButton: 'Previous',
+      nextButton: 'Next',
+    },
     emptyCellLabel: 'Empty cell',
     rowNumberHeader: '#',
     dismissErrorLabel: 'Dismiss error message',
@@ -1243,6 +1337,8 @@ export const translations = {
         'Unsupported file format. Please upload a .csv or .xlsx file.',
       fileTooLarge:
         'File size exceeds 20 MB. Please use a smaller file to prevent browser slowdown.',
+      tooManyRows:
+        'Row count exceeds the 50,000-row safety limit. Please use a smaller file or split your dataset to prevent browser slowdown.',
       emptyFile:
         'Failed to read file. Ensure the file is not corrupted, not password-protected, and the first row contains column headers.',
       parseError:
@@ -1327,7 +1423,7 @@ export const translations = {
         history: {
           title: 'Workspace Session History',
           description:
-            'Click History in the sidebar anytime to reopen up to 10 recent cleaning & chart sessions auto-saved locally for 30 days.',
+            'Click History in the sidebar anytime to reopen up to 15 recent cleaning & chart sessions auto-saved locally for 30 days.',
         },
       },
     },
