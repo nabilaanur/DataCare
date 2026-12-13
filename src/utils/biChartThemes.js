@@ -1,13 +1,13 @@
-export const DEFAULT_CHART_COLOR = '#0D9488'
+export const DEFAULT_CHART_COLOR = '#00B4F0'
 
 export const PRESET_CHART_COLORS = [
-  { id: 'teal', hex: '#0D9488' },
-  { id: 'blue', hex: '#2563EB' },
-  { id: 'purple', hex: '#7C3AED' },
+  { id: 'cyan', hex: '#00B4F0' },
+  { id: 'slate', hex: '#0E1A24' },
+  { id: 'black', hex: '#05080B' },
+  { id: 'sky', hex: '#00759E' },
   { id: 'amber', hex: '#D97706' },
   { id: 'rose', hex: '#E11D48' },
-  { id: 'green', hex: '#10B981' },
-  { id: 'slate', hex: '#475569' },
+  { id: 'neutral', hex: '#64748B' },
 ]
 
 const FULL_HEX_REGEX = /^#([0-9A-Fa-f]{6})$/

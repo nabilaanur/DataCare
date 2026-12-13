@@ -1,7 +1,7 @@
 export const sampleDatasets = {
   'ecommerce-sku': {
     id: 'ecommerce-sku',
-    fileName: 'preset_ecommerce_sku.csv',
+    fileName: 'katalog_produk_toko.csv',
     columns: [
       'sku',
       'product_name',
@@ -152,7 +152,7 @@ export const sampleDatasets = {
 
   'data-survei': {
     id: 'data-survei',
-    fileName: 'preset_data_survei.csv',
+    fileName: 'survei_kepuasan_pelanggan.csv',
     columns: [
       'respondent_id',
       'date',
@@ -287,7 +287,7 @@ export const sampleDatasets = {
 
   'hr-pelamar': {
     id: 'hr-pelamar',
-    fileName: 'preset_hr_pelamar.csv',
+    fileName: 'rekap_kandidat_rekrutmen.csv',
     columns: [
       'applicant_id',
       'full_name',

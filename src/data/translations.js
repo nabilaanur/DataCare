@@ -1,8 +1,8 @@
 export const translations = {
   id: {
-    documentTitle: 'DataCare — Data Quality & Business Impact',
+    documentTitle: 'DataCare | Data Quality & Mini-BI Workspace',
     sidebarAriaLabel: 'Navigasi Workspace DataCare',
-    brandHomeAriaLabel: 'DataCare — Kembali ke Beranda',
+    brandHomeAriaLabel: 'DataCare, Kembali ke Beranda',
     brandSubtitle: 'Data Quality & Business Impact',
     statusBadge: 'READY • CSV / EXCEL',
     profile: {
@@ -14,7 +14,7 @@ export const translations = {
       modalSubtitle: 'Tersimpan otomatis di browser Anda, tanpa perlu login.',
       closeAriaLabel: 'Tutup pengaturan profil',
       nameLabel: 'Nama Panggilan / Lengkap',
-      namePlaceholder: 'e.g. Cahaya Bunga',
+      namePlaceholder: 'Nama Anda',
       roleLabel: 'Peran / Jabatan (Opsional)',
       rolePlaceholder: 'Contoh: Data Analyst, Operations, HR Admin',
       saveButton: 'Simpan',
@@ -25,7 +25,7 @@ export const translations = {
     auth: {
       heroHeadline: 'Rapikan File Excel & CSV Berantakan dalam 1 Klik',
       heroDescription:
-        'Cek otomatis data kosong, duplikat, dan salah format—bersihkan instan, lihat dampaknya, lalu ubah jadi grafik siap presentasi.',
+        'Cek otomatis data kosong, duplikat, dan salah format. Bersihkan dalam satu klik, lihat dampaknya, lalu ubah jadi grafik siap presentasi.',
       heroHighlights: [
         'Cek Kesehatan Data: Langsung tahu skor kualitas data dan letak kesalahannya.',
         '1-Click Auto-Fix: Bersihkan error standar otomatis lengkap dengan catatan perubahan (Audit Trail).',
@@ -41,7 +41,7 @@ export const translations = {
       registerSubtitle:
         'Simpan nama & akses workspace DataCare Anda langsung di browser.',
       nameLabel: 'Nama Lengkap',
-      namePlaceholder: 'e.g. Cahaya Bunga',
+      namePlaceholder: 'Nama Anda',
       emailLabel: 'Email',
       emailPlaceholder: 'nama@gmail.com',
       passwordLabel: 'Password',
@@ -126,9 +126,9 @@ export const translations = {
       auditSummaryHeading: 'Ringkasan QC Audit Trail',
       noChangesLogged: 'Belum ada perubahan data yang tercatat pada sesi ini.',
       quotaTrimmedToast:
-        'Penyimpanan browser hampir penuh — beberapa riwayat terlama dihapus otomatis agar sesi terbaru tetap tersimpan.',
+        'Penyimpanan browser hampir penuh, jadi beberapa riwayat terlama dihapus otomatis agar sesi terbaru tetap tersimpan.',
       quotaSummaryToast:
-        'Penyimpanan browser penuh — sesi ini disimpan dalam mode Ringkasan Saja agar pekerjaan Anda tetap aman.',
+        'Penyimpanan browser penuh, jadi sesi ini disimpan dalam mode Ringkasan Saja agar pekerjaan Anda tetap aman.',
       openButton: 'Buka / Lanjutkan',
       deleteAriaLabel: 'Hapus sesi ini dari riwayat',
       deleteButton: 'Hapus',
@@ -450,9 +450,9 @@ export const translations = {
       statusAttention: 'Perlu Tindakan',
       statusReady: 'Siap Operasional',
       domainBadge: {
-        ecommerce: 'E-Commerce SKU',
-        survey: 'Data Survei',
-        hr: 'HR Pelamar',
+        ecommerce: 'Katalog Produk Toko',
+        survey: 'Survei Kepuasan Pelanggan',
+        hr: 'Rekap Kandidat Rekrutmen',
         general: 'Dataset Umum',
       },
       pillarFacts: 'Fakta Data',
@@ -465,7 +465,7 @@ export const translations = {
       ecommerce: {
         factHeadline: '{count} produk perlu diperiksa sebelum campaign',
         factClean:
-          '0 produk bermasalah — seluruh katalog siap untuk campaign',
+          '0 produk bermasalah. Seluruh katalog siap untuk campaign.',
         estimateLabel: 'Total nilai stok produk bermasalah',
         valuationNote:
           'Dihitung dari {valued} baris bernilai positif ({excluded} baris dengan harga ≤ 0 atau stok 0 diabaikan).',
@@ -482,9 +482,9 @@ export const translations = {
       },
       survey: {
         factHeadline:
-          '{count} respons bermasalah berpotensi memengaruhi akurasi analisis — perlu validasi sebelum pelaporan',
+          '{count} respons bermasalah berpotensi memengaruhi akurasi analisis, perlu validasi sebelum pelaporan.',
         factClean:
-          '0 respons bermasalah — seluruh sampel survei valid untuk analisis',
+          '0 respons bermasalah. Seluruh sampel survei valid untuk analisis.',
         estimateLabel: 'Proporsi respons terdampak ({affected} dari {total} baris)',
         actionAutoFix:
           "Tunda penyusunan laporan akhir. Rapikan duplikat & format via '1-Click Auto-Fix', lalu validasi skor di luar skala 1–5 dan isian kosong.",
@@ -495,9 +495,9 @@ export const translations = {
       },
       hr: {
         factHeadline:
-          '{count} data pelamar memiliki kontak/dokumen tidak valid — perlu verifikasi sebelum penjadwalan',
+          '{count} data pelamar memiliki kontak atau dokumen tidak valid, perlu verifikasi sebelum penjadwalan.',
         factClean:
-          '0 data pelamar bermasalah — seluruh kontak & berkas siap dijadwalkan',
+          '0 data pelamar bermasalah. Seluruh kontak & berkas siap dijadwalkan.',
         estimateLabel: 'Proporsi pelamar terdampak ({affected} dari {total} baris)',
         actionAutoFix:
           "Tahan pengiriman undangan otomatis untuk pelamar terdampak. Hapus duplikat lewat '1-Click Auto-Fix', lalu lengkapi email, nomor HP, dan status dokumen.",
@@ -508,9 +508,9 @@ export const translations = {
       },
       general: {
         factHeadline:
-          '{count} baris bermasalah ditemukan — perlu validasi sebelum digunakan dalam laporan operasional',
+          '{count} baris bermasalah ditemukan, perlu validasi sebelum digunakan dalam laporan operasional.',
         factClean:
-          '0 baris bermasalah — seluruh data siap untuk operasional & pelaporan',
+          '0 baris bermasalah. Seluruh data siap untuk operasional & pelaporan.',
         estimateLabel: 'Proporsi data terdampak ({affected} dari {total} baris)',
         actionAutoFix:
           "Jalankan '1-Click Auto-Fix' untuk membersihkan format & duplikat, lalu tinjau sisa sel bermasalah sebelum data dipakai.",
@@ -662,7 +662,7 @@ export const translations = {
         businessImpact: {
           title: 'Business Impact Estimator',
           description:
-            'Lihat estimasi dampak bisnis akibat data kotor—memisahkan fakta data, perkiraan nilai terdampak, dan rekomendasi tindakan operasional.',
+            'Lihat estimasi dampak bisnis akibat data kotor dengan memisahkan fakta data, perkiraan nilai terdampak, dan rekomendasi tindakan operasional.',
         },
         autoFixExport: {
           title: '1-Click Auto-Fix & Export Data Bersih',
@@ -703,16 +703,16 @@ export const translations = {
     },
     presets: {
       'ecommerce-sku': {
-        label: '1. E-Commerce SKU',
-        description: 'Duplikasi SKU, anomali harga & stok',
+        label: 'Katalog Produk Toko',
+        description: 'Cek SKU ganda, harga & stok',
       },
       'data-survei': {
-        label: '2. Data Survei',
-        description: 'Respons kosong, skala & outlier',
+        label: 'Survei Kepuasan Pelanggan',
+        description: 'Cek tanggal, skala skor & outlier',
       },
       'hr-pelamar': {
-        label: '3. HR Pelamar',
-        description: 'Format email, nomor HP & posisi',
+        label: 'Rekap Kandidat Rekrutmen',
+        description: 'Cek format email, no. HP & berkas',
       },
     },
     qcCapabilities: {
@@ -736,9 +736,9 @@ export const translations = {
     },
   },
   en: {
-    documentTitle: 'DataCare — Data Quality & Business Impact',
+    documentTitle: 'DataCare | Data Quality & Mini-BI Workspace',
     sidebarAriaLabel: 'DataCare Workspace Navigation',
-    brandHomeAriaLabel: 'DataCare — Back to Home',
+    brandHomeAriaLabel: 'DataCare, Back to Home',
     brandSubtitle: 'Data Quality & Business Impact',
     statusBadge: 'READY • CSV / EXCEL',
     profile: {
@@ -747,10 +747,10 @@ export const translations = {
       setNameCta: 'Set Name',
       editProfileAriaLabel: 'Set or edit local profile',
       modalTitle: 'Local Profile',
-      modalSubtitle: 'Saved locally in your browser — no login required.',
+      modalSubtitle: 'Saved locally in your browser, no login required.',
       closeAriaLabel: 'Close profile settings',
       nameLabel: 'Display / Full Name',
-      namePlaceholder: 'e.g. Cahaya Bunga',
+      namePlaceholder: 'Your Name',
       roleLabel: 'Role / Title (Optional)',
       rolePlaceholder: 'e.g. Data Analyst, Operations, HR Admin',
       saveButton: 'Save',
@@ -761,7 +761,7 @@ export const translations = {
     auth: {
       heroHeadline: 'Clean Messy Excel & CSV Files in 1 Click',
       heroDescription:
-        'Automatically detect missing values, duplicates, and format errors—clean instantly, estimate business impact, and turn data into presentation-ready charts.',
+        'Automatically detect missing values, duplicates, and format errors. Clean in one click, estimate business impact, and turn data into presentation-ready charts.',
       heroHighlights: [
         'Instant Data Health Check: See your data quality score and exact error locations immediately.',
         '1-Click Auto-Fix: Fix standard errors automatically with a full change log (Audit Trail).',
@@ -777,7 +777,7 @@ export const translations = {
       registerSubtitle:
         'Save your name and workspace access locally in your browser.',
       nameLabel: 'Full Name',
-      namePlaceholder: 'e.g. Cahaya Bunga',
+      namePlaceholder: 'Your Name',
       emailLabel: 'Email',
       emailPlaceholder: 'nama@gmail.com',
       passwordLabel: 'Password',
@@ -862,9 +862,9 @@ export const translations = {
       auditSummaryHeading: 'QC Audit Trail Summary',
       noChangesLogged: 'No data changes were recorded during this session.',
       quotaTrimmedToast:
-        'Browser storage was nearly full — oldest sessions were automatically removed to save your latest work.',
+        'Browser storage was nearly full, so the oldest sessions were removed to save your latest work.',
       quotaSummaryToast:
-        'Browser storage is full — this session was saved in Summary Only mode so your audit summary remains safe.',
+        'Browser storage is full, so this session was saved in Summary Only mode to keep your audit summary safe.',
       openButton: 'Open / Resume',
       deleteAriaLabel: 'Delete this session from history',
       deleteButton: 'Delete',
@@ -1188,9 +1188,9 @@ export const translations = {
       statusAttention: 'Needs Action',
       statusReady: 'Operationally Ready',
       domainBadge: {
-        ecommerce: 'E-Commerce SKU',
-        survey: 'Survey Data',
-        hr: 'HR Applicants',
+        ecommerce: 'Store Product Catalog',
+        survey: 'Customer Satisfaction Survey',
+        hr: 'Recruitment Candidate Log',
         general: 'General Dataset',
       },
       pillarFacts: 'Data Facts',
@@ -1202,7 +1202,7 @@ export const translations = {
         'Note: this figure reflects estimated data-impact exposure, not an actual loss.',
       ecommerce: {
         factHeadline: '{count} products need review before campaign launch',
-        factClean: '0 flagged products — catalog is ready for campaign launch',
+        factClean: '0 flagged products. Catalog is ready for campaign launch.',
         estimateLabel: 'Total stock value of flagged products',
         valuationNote:
           'Summed from {valued} rows with positive price & stock ({excluded} rows with price ≤ 0 or zero stock excluded).',
@@ -1219,9 +1219,9 @@ export const translations = {
       },
       survey: {
         factHeadline:
-          '{count} flagged responses may affect analysis accuracy — validation needed before reporting',
+          '{count} flagged responses may affect analysis accuracy, validation needed before reporting.',
         factClean:
-          '0 flagged responses — all survey samples are valid for analysis',
+          '0 flagged responses. All survey samples are valid for analysis.',
         estimateLabel: 'Share of affected responses ({affected} of {total} rows)',
         actionAutoFix:
           "Pause final reporting. Clean duplicates & formatting via '1-Click Auto-Fix', then validate out-of-range scores (1–5) and missing entries.",
@@ -1232,9 +1232,9 @@ export const translations = {
       },
       hr: {
         factHeadline:
-          '{count} applicant records have invalid contact/document details — verification needed before scheduling',
+          '{count} applicant records have invalid contact or document details, verification needed before scheduling.',
         factClean:
-          '0 flagged applicant records — all contacts & documents are ready for scheduling',
+          '0 flagged applicant records. All contacts & documents are ready for scheduling.',
         estimateLabel: 'Share of affected applicants ({affected} of {total} rows)',
         actionAutoFix:
           "Pause automated interview invites for flagged applicants. Remove duplicates via '1-Click Auto-Fix', then fix invalid emails, phone numbers, and missing documents.",
@@ -1245,9 +1245,9 @@ export const translations = {
       },
       general: {
         factHeadline:
-          '{count} flagged rows detected — validation needed before operational reporting',
+          '{count} flagged rows detected, validation needed before operational reporting.',
         factClean:
-          '0 flagged rows — dataset is ready for operations & reporting',
+          '0 flagged rows. Dataset is ready for operations & reporting.',
         estimateLabel: 'Share of affected rows ({affected} of {total} rows)',
         actionAutoFix:
           "Run '1-Click Auto-Fix' to clean formatting & duplicates, then review remaining flagged cells before operational use.",
@@ -1398,7 +1398,7 @@ export const translations = {
         businessImpact: {
           title: 'Business Impact Estimator',
           description:
-            'Review the estimated operational impact of dirty data—clearly separating data facts, value estimates, and recommended business actions.',
+            'Review the estimated operational impact of dirty data, separating data facts, value estimates, and recommended business actions.',
         },
         autoFixExport: {
           title: '1-Click Auto-Fix & Export Clean Data',
@@ -1439,16 +1439,16 @@ export const translations = {
     },
     presets: {
       'ecommerce-sku': {
-        label: '1. E-Commerce SKU',
-        description: 'Duplicate SKUs, price anomalies & stock',
+        label: 'Store Product Catalog',
+        description: 'Duplicate SKUs, prices & stock',
       },
       'data-survei': {
-        label: '2. Survey Data',
-        description: 'Missing responses, scales & outliers',
+        label: 'Customer Satisfaction Survey',
+        description: 'Dates, rating scales & outliers',
       },
       'hr-pelamar': {
-        label: '3. HR Applicants',
-        description: 'Email format, phone numbers & roles',
+        label: 'Recruitment Candidate Log',
+        description: 'Email format, phone & documents',
       },
     },
     qcCapabilities: {

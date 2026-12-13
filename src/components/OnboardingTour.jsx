@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Compass, X } from 'lucide-react'
 
 const SPOTLIGHT_PADDING = 8
 const POPOVER_GAP = 14
@@ -11,8 +11,13 @@ function findTargetElement(selector) {
     .map((s) => s.trim())
     .filter(Boolean)
   for (const part of parts) {
-    const el = document.querySelector(part)
-    if (el) return el
+    const matches = document.querySelectorAll(part)
+    for (const el of matches) {
+      const rect = el.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        return el
+      }
+    }
   }
   return null
 }
@@ -20,7 +25,7 @@ function findTargetElement(selector) {
 function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [targetRect, setTargetRect] = useState(null)
-  const [popoverSize, setPopoverSize] = useState({ width: 356, height: 224 })
+  const [popoverSize, setPopoverSize] = useState({ width: 372, height: 248 })
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -54,13 +59,13 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
     })
   }, [currentStep])
 
-  // Notify parent when step becomes active (auto-load Preset #1 / switch tabs)
+  // Notify parent when step becomes active (auto-load sample / switch views)
   useEffect(() => {
     if (!currentStep) return
     onStepEnter?.(currentStep, safeIndex)
   }, [currentStep, safeIndex, onStepEnter])
 
-  // Scroll target smoothly into view after DOM settles (e.g. 250ms after auto-load/tab switch)
+  // Scroll target smoothly into view after DOM settles (after auto-load / view switch)
   useEffect(() => {
     if (!currentStep) return
 
@@ -91,14 +96,13 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
       scheduleMeasure()
     }
 
-    // Immediate measure if target is already in DOM, plus 250ms settle for auto-load/tab switch
     const immediateEl = findTargetElement(currentStep.selector)
     if (immediateEl) {
       scrollAndMeasure()
     }
-    const settleTimer1 = setTimeout(scrollAndMeasure, 250)
-    const settleTimer2 = setTimeout(scheduleMeasure, 520)
-    const settleTimer3 = setTimeout(scheduleMeasure, 800)
+    const settleTimer1 = setTimeout(scrollAndMeasure, 220)
+    const settleTimer2 = setTimeout(scheduleMeasure, 480)
+    const settleTimer3 = setTimeout(scheduleMeasure, 760)
 
     window.addEventListener('scroll', scheduleMeasure, true)
     window.addEventListener('resize', scheduleMeasure)
@@ -127,25 +131,29 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
     }
   }, [safeIndex, currentStep?.description, viewport.width])
 
+  const goToStep = useCallback(
+    (targetIdx) => {
+      const clamped = Math.max(0, Math.min(targetIdx, steps.length - 1))
+      const nextStep = steps[clamped]
+      if (nextStep && !findTargetElement(nextStep.selector)) {
+        setTargetRect(null)
+      }
+      setCurrentIndex(clamped)
+    },
+    [steps],
+  )
+
   const handleNext = useCallback(() => {
     if (isLast) {
       onFinish()
     } else {
-      const nextStep = steps[Math.min(safeIndex + 1, steps.length - 1)]
-      if (nextStep && !findTargetElement(nextStep.selector)) {
-        setTargetRect(null)
-      }
-      setCurrentIndex((prev) => Math.min(prev + 1, steps.length - 1))
+      goToStep(safeIndex + 1)
     }
-  }, [isLast, onFinish, safeIndex, steps])
+  }, [goToStep, isLast, onFinish, safeIndex])
 
   const handleBack = useCallback(() => {
-    const prevStep = steps[Math.max(safeIndex - 1, 0)]
-    if (prevStep && !findTargetElement(prevStep.selector)) {
-      setTargetRect(null)
-    }
-    setCurrentIndex((prev) => Math.max(prev - 1, 0))
-  }, [safeIndex, steps])
+    goToStep(safeIndex - 1)
+  }, [goToStep, safeIndex])
 
   // Keyboard navigation: Esc to skip, Left/Right arrows to step
   useEffect(() => {
@@ -189,7 +197,7 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
     : null
 
   // Compute popover placement without ever overflowing desktop or mobile viewport
-  const popoverWidth = Math.min(368, viewport.width - viewportMargin * 2)
+  const popoverWidth = Math.min(380, viewport.width - viewportMargin * 2)
   const popoverHeight = Math.min(
     popoverSize.height,
     viewport.height - viewportMargin * 2,
@@ -214,7 +222,6 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
     } else if (spaceAbove >= popoverHeight + POPOVER_GAP + viewportMargin) {
       popoverTop = spotlight.top - popoverHeight - POPOVER_GAP
     } else {
-      // Target is tall — anchor neatly near bottom of viewport for easy reading
       popoverTop = Math.max(
         viewportMargin,
         viewport.height - popoverHeight - viewportMargin,
@@ -238,12 +245,12 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
       aria-labelledby="onboarding-tour-title"
       aria-describedby="onboarding-tour-desc"
     >
-      {/* Click-blocking backdrop (dimmed automatically by spotlight box-shadow, or full tint when centered) */}
+      {/* Click-blocking backdrop */}
       <div
         aria-hidden="true"
         onClick={onSkip}
         className={`fixed inset-0 z-[9998] transition-opacity duration-200 ${
-          spotlight ? 'bg-transparent' : 'bg-slate-950/65 backdrop-blur-[1px]'
+          spotlight ? 'bg-transparent' : 'bg-black/70 backdrop-blur-[1px]'
         }`}
       />
 
@@ -251,13 +258,13 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
       {spotlight && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[9998] rounded-2xl ring-2 ring-[#0D9488] transition-all duration-250 ease-out dark:ring-teal-400"
+          className="pointer-events-none fixed z-[9998] rounded-3xl ring-2 ring-[#00B4F0] transition-all duration-250 ease-out"
           style={{
             top: `${spotlight.top}px`,
             left: `${spotlight.left}px`,
             width: `${spotlight.width}px`,
             height: `${spotlight.height}px`,
-            boxShadow: '0 0 0 9999px rgba(15, 23, 42, 0.62)',
+            boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.72)',
           }}
         />
       )}
@@ -270,34 +277,41 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
           left: `${popoverLeft}px`,
           width: `${popoverWidth}px`,
         }}
-        className="fixed z-[9999] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-slate-200/95 bg-white text-[#0F172A] shadow-2xl shadow-slate-950/30 transition-all duration-200 dark:border-white/15 dark:bg-[#1E293B] dark:text-[#F8FAFC] dark:shadow-slate-950/80"
+        className="fixed z-[9999] max-h-[calc(100dvh-24px)] overflow-y-auto rounded-3xl border border-black/12 bg-white text-[#05080B] shadow-2xl shadow-black/25 transition-all duration-200 dark:border-white/15 dark:bg-[#0D0E11] dark:text-white dark:shadow-black/80"
       >
         {/* Top Progress Bar */}
         <div
           aria-hidden="true"
-          className="h-1 w-full bg-slate-100 dark:bg-slate-800"
+          className="h-1 w-full bg-black/8 dark:bg-white/10"
         >
           <div
-            className="h-full bg-gradient-to-r from-[#0D9488] via-[#2563EB] to-[#10B981] transition-all duration-300"
+            className="h-full bg-[#00B4F0] transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
         <div className="p-4 sm:p-5">
-          {/* Header Row: Step Counter + Close */}
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0D9488] ring-1 ring-teal-200/80 tabular-nums dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-400/25">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {safeIndex + 1} / {steps.length}
+          {/* Header Row: Step Counter + Section Tag + Close */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F7FE] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#006D94] tabular-nums dark:bg-[#16181C] dark:text-[#00B4F0]">
+                <Compass className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {safeIndex + 1} / {steps.length}
+                </span>
               </span>
-            </span>
+              {currentStep.sectionLabel && (
+                <span className="rounded-full bg-[#F1F5F8] px-2.5 py-0.5 text-[11px] font-medium text-[#3F4954] dark:bg-[#14161A] dark:text-[#B4BCC4]">
+                  {currentStep.sectionLabel}
+                </span>
+              )}
+            </div>
 
             <button
               type="button"
               onClick={onSkip}
               aria-label={copy.closeAriaLabel}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0D9488] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#3F4954] transition-colors hover:bg-[#F1F5F8] hover:text-[#05080B] dark:text-[#B4BCC4] dark:hover:bg-white/10 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -306,23 +320,51 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
           {/* Step Title & Guidance Text */}
           <h3
             id="onboarding-tour-title"
-            className="font-heading mt-3 text-sm font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]"
+            className="font-heading mt-3 text-base font-semibold tracking-tight text-[#05080B] dark:text-white"
           >
             {currentStep.title}
           </h3>
           <p
             id="onboarding-tour-desc"
-            className="mt-1.5 text-xs leading-relaxed text-pretty text-slate-700 dark:text-slate-200"
+            className="mt-1.5 text-xs leading-relaxed text-pretty text-[#3F4954] dark:text-[#CBD3DB]"
           >
             {currentStep.description}
           </p>
 
+          {/* Clickable Step Dots */}
+          <div
+            className="mt-4 flex items-center gap-1.5"
+            role="tablist"
+            aria-label={copy.triggerLabel}
+          >
+            {steps.map((step, idx) => {
+              const isCurrent = idx === safeIndex
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  aria-label={`${idx + 1}. ${step.title}`}
+                  onClick={() => goToStep(idx)}
+                  className={`h-2 cursor-pointer rounded-full transition-all duration-200 ${
+                    isCurrent
+                      ? 'w-6 bg-[#00B4F0]'
+                      : idx < safeIndex
+                        ? 'w-2 bg-[#05080B]/45 hover:bg-[#00B4F0] dark:bg-white/50'
+                        : 'w-2 bg-black/15 hover:bg-black/35 dark:bg-white/20 dark:hover:bg-white/40'
+                  }`}
+                />
+              )
+            })}
+          </div>
+
           {/* Footer Navigation Controls */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3.5 dark:border-white/10">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/8 pt-3.5 dark:border-white/10">
             <button
               type="button"
               onClick={onSkip}
-              className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0D9488] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+              className="cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#3F4954] transition-colors hover:bg-[#F1F5F8] hover:text-[#05080B] dark:text-[#B4BCC4] dark:hover:bg-white/10 dark:hover:text-white"
             >
               {copy.skipButton}
             </button>
@@ -332,7 +374,7 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] dark:border-white/12 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-full border border-black/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#05080B] transition-colors hover:bg-[#F1F5F8] dark:border-white/15 dark:bg-[#14161A] dark:text-white dark:hover:bg-[#1C1F24]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{copy.backButton}</span>
@@ -342,7 +384,7 @@ function OnboardingTour({ steps, copy, onStepEnter, onFinish, onSkip }) {
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-transparent bg-gradient-to-r from-[#0D9488] to-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#0D9488]/25 transition-all duration-150 hover:from-[#0F766E] hover:to-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488]"
+                className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#00B4F0] px-4 py-1.5 text-xs font-semibold text-[#05080B] transition-colors hover:bg-[#1AC1F7]"
               >
                 <span>{isLast ? copy.finishButton : copy.nextButton}</span>
                 {isLast ? (

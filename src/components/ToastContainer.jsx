@@ -46,7 +46,7 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
 
   const variantClasses = isWarning
     ? {
-        card: 'border-amber-200/90 bg-white text-[#0F172A] dark:border-amber-500/40 dark:bg-[#1E293B] dark:text-[#F8FAFC]',
+        card: 'border-amber-200/90 bg-white text-[#05080B] dark:border-amber-500/40 dark:bg-[#0D0E11] dark:text-white',
         bar: 'bg-amber-500',
         iconBox:
           'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
@@ -55,15 +55,15 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
       }
     : isInfo
       ? {
-          card: 'border-teal-200/90 bg-white text-[#0F172A] dark:border-teal-500/40 dark:bg-[#1E293B] dark:text-[#F8FAFC]',
-          bar: 'bg-[#0D9488]',
+          card: 'border-[#00B4F0]/35 bg-white text-[#05080B] dark:border-[#00B4F0]/35 dark:bg-[#0D0E11] dark:text-white',
+          bar: 'bg-[#00B4F0]',
           iconBox:
-            'bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-400/25',
-          title: 'text-[#0F172A] dark:text-teal-200',
+            'bg-[#E6F7FE] text-[#00759E] dark:bg-[#16181C] dark:text-[#00B4F0]',
+          title: 'text-[#05080B] dark:text-white',
           Icon: Info,
         }
       : {
-          card: 'border-rose-200/90 bg-white text-[#0F172A] dark:border-rose-500/40 dark:bg-[#1E293B] dark:text-[#F8FAFC]',
+          card: 'border-rose-200/90 bg-white text-[#05080B] dark:border-rose-500/40 dark:bg-[#0D0E11] dark:text-white',
           bar: 'bg-rose-500',
           iconBox:
             'bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25',
@@ -81,7 +81,7 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
       onMouseLeave={startTimer}
       onFocus={pauseTimer}
       onBlur={startTimer}
-      className={`pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-xl border p-3.5 pl-4 shadow-lg shadow-slate-900/10 backdrop-blur-sm transition-all duration-200 dark:shadow-slate-950/50 ${variantClasses.card}`}
+      className={`pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-xl border p-3.5 pl-4 shadow-lg shadow-black/10 backdrop-blur-sm transition-all duration-200 dark:shadow-black/60 ${variantClasses.card}`}
     >
       <span
         aria-hidden="true"
@@ -120,7 +120,7 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label={dismissLabel}
-        className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0D9488] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#525E6A] transition-colors hover:bg-[#E6F7FE] hover:text-[#05080B] dark:text-[#A3ACB5] dark:hover:bg-white/10 dark:hover:text-white"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

@@ -255,16 +255,14 @@ function CustomChartTooltip({
           : copy.recordsLabel
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white/95 px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95">
-      <p className="font-heading font-bold whitespace-pre text-slate-900 dark:text-slate-100">
+    <div className="rounded-2xl bg-[#05080B] px-3.5 py-2.5 text-xs text-white shadow-lg dark:bg-white dark:text-[#05080B]">
+      <p className="font-heading font-semibold whitespace-pre">
         {formatDisplayLabel(entry.rawName ?? entry.name)}
       </p>
       <div className="mt-1.5 space-y-1 font-mono text-[11px]">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500 dark:text-slate-400">
-            {metricLabel}:
-          </span>
-          <span className="font-semibold text-teal-700 tabular-nums dark:text-teal-300">
+          <span className="opacity-75">{metricLabel}:</span>
+          <span className="font-semibold text-[#00B4F0] tabular-nums dark:text-[#00759E]">
             {formatMetricValue(entry.value, isCurrency, lang)}
             {spec.chartType === 'donut' &&
             typeof entry.sharePercent === 'number'
@@ -275,11 +273,9 @@ function CustomChartTooltip({
 
         {(spec.aggregation === 'sum' || spec.aggregation === 'avg') &&
           typeof entry.rowCount === 'number' && (
-            <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1 dark:border-slate-800">
-              <span className="text-slate-500 dark:text-slate-400">
-                {copy.recordsLabel}:
-              </span>
-              <span className="font-semibold text-slate-700 tabular-nums dark:text-slate-300">
+            <div className="flex items-center justify-between gap-4 border-t border-white/15 pt-1 dark:border-black/12">
+              <span className="opacity-75">{copy.recordsLabel}:</span>
+              <span className="font-semibold tabular-nums">
                 {entry.rowCount.toLocaleString()}
               </span>
             </div>
@@ -486,15 +482,15 @@ function BiChartCard({
     }
   }, [data, spec.aggregation, isCurrency, lang, copy.sumLabel, copy.avgLabel])
 
-  // Pivot-Chart crisp styling (Light & Dark Mode — Deep Indigo #0F172A in Light)
-  const gridStroke = isDark ? '#334155' : '#CBD5E1'
-  const axisStroke = isDark ? '#94A3B8' : '#64748B'
-  const tickFill = isDark ? '#E2E8F0' : '#334155'
-  const axisLabelFill = isDark ? '#F1F5F9' : '#0F172A'
-  const dataLabelFill = isDark ? '#F1F5F9' : '#0F172A'
+  // Pivot-Chart crisp styling (Light & Pure Black Dark Mode)
+  const gridStroke = isDark ? '#24272D' : '#DDE5EC'
+  const axisStroke = isDark ? '#78818C' : '#64748B'
+  const tickFill = isDark ? '#D5DCE3' : '#3F4954'
+  const axisLabelFill = isDark ? '#FFFFFF' : '#05080B'
+  const dataLabelFill = isDark ? '#FFFFFF' : '#05080B'
   const cursorFill = isDark
-    ? 'rgba(148, 163, 184, 0.1)'
-    : 'rgba(15, 23, 42, 0.05)'
+    ? 'rgba(255, 255, 255, 0.06)'
+    : 'rgba(5, 8, 11, 0.05)'
 
   const startEditTitle = () => {
     skipBlurRef.current = false
@@ -631,7 +627,7 @@ function BiChartCard({
     <section
       ref={cardRef}
       aria-label={displayedTitle}
-      className="group/card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white p-4 shadow-sm shadow-slate-900/[0.04] transition-colors duration-200 data-[transparent-export=true]:overflow-visible data-[transparent-export=true]:border-0 data-[transparent-export=true]:bg-transparent data-[transparent-export=true]:shadow-none data-[transparent-export=true]:outline-none data-[transparent-export=true]:ring-0 dark:border-white/12 dark:bg-[#1E293B] dark:shadow-md dark:shadow-black/25 dark:data-[transparent-export=true]:border-0 dark:data-[transparent-export=true]:bg-transparent dark:data-[transparent-export=true]:shadow-none sm:p-5 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
+      className="dc-card group/card flex min-w-0 flex-col overflow-hidden rounded-3xl p-5 transition-colors duration-150 data-[transparent-export=true]:overflow-visible data-[transparent-export=true]:border-0 data-[transparent-export=true]:bg-transparent data-[transparent-export=true]:shadow-none data-[transparent-export=true]:outline-none data-[transparent-export=true]:ring-0 dark:data-[transparent-export=true]:border-0 dark:data-[transparent-export=true]:bg-transparent dark:data-[transparent-export=true]:shadow-none sm:p-6 [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none"
     >
       {/* Card Header with Inline Editable Title & Action Controls */}
       <div className="flex items-start justify-between gap-3">
@@ -658,7 +654,7 @@ function BiChartCard({
                   onKeyDown={handleTitleKeyDown}
                   onBlur={handleTitleBlur}
                   aria-label={copy.editTitleAriaLabel}
-                  className="font-heading w-full rounded-lg border border-teal-500 bg-white px-2.5 py-1 text-sm font-bold text-slate-900 ring-2 ring-teal-500/25 outline-none dark:border-teal-400 dark:bg-slate-950 dark:text-slate-100 dark:ring-teal-400/25"
+                  className="font-heading w-full rounded-lg border border-[#00B4F0] bg-white px-2.5 py-1 text-sm font-bold text-[#05080B] ring-2 ring-[#00B4F0]/25 outline-none dark:bg-[#14161A] dark:text-white"
                 />
                 <p className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
                   {copy.inlineTitleHint}
@@ -668,7 +664,7 @@ function BiChartCard({
               <div className="group flex items-center gap-1.5">
                 <h3
                   onClick={startEditTitle}
-                  className="font-heading cursor-pointer truncate text-sm font-bold text-slate-900 transition-colors hover:text-teal-700 group-data-[transparent-export=true]/card:overflow-visible group-data-[transparent-export=true]/card:whitespace-normal dark:text-slate-100 dark:hover:text-teal-300"
+                  className="font-heading cursor-pointer truncate text-sm font-bold text-[#05080B] transition-colors hover:text-[#00759E] group-data-[transparent-export=true]/card:overflow-visible group-data-[transparent-export=true]/card:whitespace-normal dark:text-white dark:hover:text-[#00B4F0]"
                 >
                   {displayedTitle}
                 </h3>
@@ -678,7 +674,7 @@ function BiChartCard({
                   onClick={startEditTitle}
                   aria-label={copy.editTitleAriaLabel}
                   title={copy.editTitleAriaLabel}
-                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-teal-300 dark:focus-visible:outline-teal-400"
+                  className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#596470] transition-colors hover:bg-[#E6F7FE] hover:text-[#00759E] dark:text-[#A1A8B0] dark:hover:bg-white/10 dark:hover:text-[#00B4F0]"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -689,14 +685,14 @@ function BiChartCard({
               {subtitle}
             </p>
             {isCappedToTop && (
-              <p className="mt-1 font-mono text-[11px] font-medium text-[#0D9488] dark:text-teal-300">
+              <p className="mt-1 font-mono text-[11px] font-medium text-[#00759E] dark:text-[#00B4F0]">
                 {copy.topCategoriesNotice
                   .replace('{limit}', String(topCategoryLimit))
                   .replace('{total}', totalUniqueCategories.toLocaleString())}
               </p>
             )}
             {sampledFromPoints && (
-              <p className="mt-1 font-mono text-[11px] font-medium text-[#0D9488] dark:text-teal-300">
+              <p className="mt-1 font-mono text-[11px] font-medium text-[#00759E] dark:text-[#00B4F0]">
                 {copy.sampledTrendNotice
                   .replace('{shown}', data.length.toLocaleString())
                   .replace('{total}', sampledFromPoints.toLocaleString())}
@@ -705,7 +701,7 @@ function BiChartCard({
           </div>
         </div>
 
-        {/* Action Buttons — Excluded Automatically During PNG Capture */}
+        {/* Action Buttons (Excluded Automatically During PNG Capture) */}
         <div
           data-export-ignore="all"
           className="flex shrink-0 items-center gap-1"
@@ -715,7 +711,7 @@ function BiChartCard({
             onClick={() => onEditChart(spec, displayedTitle)}
             aria-label={copy.editChartAriaLabel}
             title={copy.editChartAriaLabel}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-slate-400 transition-colors hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 dark:text-slate-500 dark:hover:border-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:focus-visible:outline-teal-400"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-[#596470] transition-colors hover:border-black/12 hover:bg-[#F1F5F8] hover:text-[#05080B] dark:text-[#A1A8B0] dark:hover:border-white/15 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -730,7 +726,7 @@ function BiChartCard({
             title={
               isDownloading ? copy.downloadingLabel : copy.downloadChartAriaLabel
             }
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-slate-400 transition-colors hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 disabled:cursor-wait disabled:opacity-60 dark:text-slate-500 dark:hover:border-teal-500/30 dark:hover:bg-teal-950/50 dark:hover:text-teal-300 dark:focus-visible:outline-teal-400"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent text-[#596470] transition-colors hover:border-[#00B4F0]/35 hover:bg-[#E6F7FE] hover:text-[#00759E] disabled:cursor-wait disabled:opacity-60 dark:text-[#A1A8B0] dark:hover:border-[#00B4F0]/35 dark:hover:bg-[#16181C] dark:hover:text-[#00B4F0]"
           >
             {isDownloading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -801,7 +797,7 @@ function BiChartCard({
             <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
               {donutCenterSummary.label}
             </span>
-            <span className="font-mono mt-0.5 text-xl font-semibold tracking-tight text-[#0F172A] tabular-nums dark:text-slate-100 sm:text-2xl">
+            <span className="font-mono mt-0.5 text-xl font-semibold tracking-tight text-[#05080B] tabular-nums dark:text-white sm:text-2xl">
               {donutCenterSummary.value}
             </span>
           </div>
@@ -972,13 +968,13 @@ function BiChartCard({
       <div
         data-tour="bi-auto-insight"
         data-export-ignore="card"
-        className="mt-3 flex items-start gap-2.5 rounded-xl border border-slate-200/95 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed transition-colors duration-200 dark:border-white/10 dark:bg-[#0F172A]/85"
+        className="mt-3 flex items-start gap-2.5 rounded-2xl bg-[#F5F8FA] px-3.5 py-2.5 text-xs leading-relaxed transition-colors duration-150 dark:bg-[#14161A]"
       >
-        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-teal-50 text-[#0D9488] ring-1 ring-teal-200/80 dark:bg-[#0D9488]/20 dark:text-teal-300 dark:ring-teal-500/30">
+        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#E6F7FE] text-[#00759E] dark:bg-[#000000] dark:text-[#00B4F0]">
           <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <p className="min-w-0 flex-1 text-pretty text-slate-700 dark:text-slate-200">
-          <span className="mr-1.5 font-semibold text-[#0F172A] dark:text-white">
+          <span className="mr-1.5 font-semibold text-[#05080B] dark:text-white">
             {copy.autoInsight.label}:
           </span>
           <span>{autoInsightText}</span>
@@ -988,7 +984,7 @@ function BiChartCard({
       {excludedRows > 0 && (
         <p
           data-export-ignore="card"
-          className="mt-3 flex items-start gap-1.5 border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
+          className="mt-3 flex items-start gap-1.5 border-t border-black/8 pt-3 text-[11px] text-[#596470] dark:border-white/10 dark:text-[#A1A8B0]"
         >
           <Info
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"

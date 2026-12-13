@@ -235,7 +235,7 @@ export function buildDefaultChartSpecs(dataset) {
       valueColumn: stockCol ?? priceCol,
       xAxisLabel: '',
       yAxisLabel: '',
-      chartColor: '#0D9488',
+      chartColor: '#00B4F0',
     }
 
     let secondSpec
@@ -250,7 +250,7 @@ export function buildDefaultChartSpecs(dataset) {
         valueColumn: null,
         xAxisLabel: '',
         yAxisLabel: '',
-        chartColor: '#0D9488',
+        chartColor: '#00B4F0',
       }
     } else {
       const otherCats = detectCategoricalColumns(dataset).filter(
@@ -268,7 +268,7 @@ export function buildDefaultChartSpecs(dataset) {
               valueColumn: null,
               xAxisLabel: '',
               yAxisLabel: '',
-              chartColor: '#0D9488',
+              chartColor: '#00B4F0',
             }
           : {
               id: 'default-2',
@@ -281,7 +281,7 @@ export function buildDefaultChartSpecs(dataset) {
               valueColumn: null,
               xAxisLabel: '',
               yAxisLabel: '',
-              chartColor: '#0D9488',
+              chartColor: '#00B4F0',
             }
     }
 
@@ -303,7 +303,7 @@ export function buildDefaultChartSpecs(dataset) {
         valueColumn: null,
         xAxisLabel: '',
         yAxisLabel: '',
-        chartColor: '#0D9488',
+        chartColor: '#00B4F0',
       },
       {
         id: 'default-2',
@@ -315,7 +315,7 @@ export function buildDefaultChartSpecs(dataset) {
         valueColumn: null,
         xAxisLabel: '',
         yAxisLabel: '',
-        chartColor: '#0D9488',
+        chartColor: '#00B4F0',
       },
     ]
   }
@@ -332,7 +332,7 @@ export function buildDefaultChartSpecs(dataset) {
         valueColumn: null,
         xAxisLabel: '',
         yAxisLabel: '',
-        chartColor: '#0D9488',
+        chartColor: '#00B4F0',
       },
       {
         id: 'default-2',
@@ -345,7 +345,7 @@ export function buildDefaultChartSpecs(dataset) {
         valueColumn: null,
         xAxisLabel: '',
         yAxisLabel: '',
-        chartColor: '#0D9488',
+        chartColor: '#00B4F0',
       },
     ]
   }
@@ -362,7 +362,7 @@ export function buildDefaultChartSpecs(dataset) {
       valueColumn: null,
       xAxisLabel: '',
       yAxisLabel: '',
-      chartColor: '#0D9488',
+      chartColor: '#00B4F0',
     },
     {
       id: 'default-2',
@@ -375,7 +375,7 @@ export function buildDefaultChartSpecs(dataset) {
       valueColumn: null,
       xAxisLabel: '',
       yAxisLabel: '',
-      chartColor: '#0D9488',
+      chartColor: '#00B4F0',
     },
   ]
 }

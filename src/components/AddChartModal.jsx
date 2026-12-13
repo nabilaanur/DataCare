@@ -220,7 +220,7 @@ function AddChartModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-chart-modal-title"
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/95 bg-white shadow-xl dark:border-white/15 dark:bg-[#1E293B]"
+        className="dc-card flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
       >
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-white/10">
@@ -240,7 +240,7 @@ function AddChartModal({
             type="button"
             onClick={onClose}
             aria-label={copy.closeAriaLabel}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:focus-visible:outline-teal-400"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#525E6A] transition-colors hover:bg-[#E6F7FE] hover:text-[#05080B] dark:text-[#A3ACB5] dark:hover:bg-white/10 dark:hover:text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -268,7 +268,7 @@ function AddChartModal({
                 setCustomTitle(event.target.value)
                 setHasManualTitle(event.target.value.trim().length > 0)
               }}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+              className="mt-1.5 w-full rounded-xl border border-black/15 bg-white px-3.5 py-2 text-sm text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
             />
           </div>
 
@@ -286,10 +286,10 @@ function AddChartModal({
                     type="button"
                     onClick={() => setChartType(id)}
                     aria-pressed={isSelected}
-                    className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0D9488] ${
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all duration-150 ${
                       isSelected
-                        ? 'border-[#0D9488] bg-teal-50/80 text-[#0D9488] ring-1 ring-[#0D9488]/25 dark:border-teal-400 dark:bg-[#0D9488]/20 dark:text-teal-300'
-                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-[#0F172A] dark:border-slate-700 dark:bg-[#0F172A]/60 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-[#F8FAFC]'
+                        ? 'border-[#00B4F0] bg-[#E6F7FE] text-[#006D94] dark:bg-[#16181C] dark:text-[#00B4F0]'
+                        : 'border-black/10 bg-[#F5F8FA] text-[#3F4954] hover:border-[#00B4F0]/50 hover:bg-[#E6F7FE]/60 hover:text-[#05080B] dark:border-white/10 dark:bg-[#14161A] dark:text-[#B4BCC4] dark:hover:border-white/25 dark:hover:text-white'
                     }`}
                   >
                     <TypeIcon className="h-4 w-4" aria-hidden="true" />
@@ -301,7 +301,7 @@ function AddChartModal({
           </div>
 
           {/* Canva-Style Free Color Picker: Rainbow Wheel + Hex Input + 7 Quick Swatches */}
-          <div className="rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
+          <div className="rounded-2xl bg-[#F5F8FA] p-3.5 dark:bg-[#14161A]">
             <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
               {copy.colorPickerLabel}
             </span>
@@ -311,14 +311,14 @@ function AddChartModal({
               <label
                 htmlFor={colorInputId}
                 title={copy.customColorAriaLabel}
-                className={`relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full p-0.5 shadow-xs transition-transform hover:scale-105 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-teal-600 dark:focus-within:outline-teal-400 ${
+                className={`relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full p-0.5 shadow-xs transition-transform hover:scale-105 ${
                   !isPresetColor
-                    ? 'ring-2 ring-teal-600 ring-offset-2 ring-offset-white dark:ring-teal-400 dark:ring-offset-slate-950'
+                    ? 'ring-2 ring-[#00B4F0] ring-offset-2 ring-offset-white dark:ring-offset-[#0D0E11]'
                     : ''
                 }`}
                 style={RAINBOW_WHEEL_STYLE}
               >
-                <span className="flex h-full w-full items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-inner dark:bg-slate-950/85 dark:text-slate-100">
+                <span className="flex h-full w-full items-center justify-center rounded-full bg-white/90 text-[#05080B] shadow-inner dark:bg-[#0D0E11]/90 dark:text-white">
                   <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
                 </span>
                 <input
@@ -345,16 +345,16 @@ function AddChartModal({
                   maxLength={7}
                   spellCheck={false}
                   aria-label={copy.hexInputAriaLabel}
-                  placeholder="#0D9488"
+                  placeholder="#00B4F0"
                   onChange={(event) => handleHexTextChange(event.target.value)}
                   onBlur={handleHexBlur}
-                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 font-mono text-xs font-semibold uppercase text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+                  className="w-full rounded-lg border border-black/15 bg-white py-1.5 pr-2.5 pl-8 font-mono text-xs font-semibold uppercase text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
                 />
               </div>
 
               <span
                 aria-hidden="true"
-                className="hidden h-6 w-px bg-slate-200 dark:bg-slate-800 sm:block"
+                className="hidden h-6 w-px bg-black/10 dark:bg-white/15 sm:block"
               />
 
               {/* 7 Quick Preset Color Swatches */}
@@ -371,9 +371,9 @@ function AddChartModal({
                       aria-label={`${label} (${preset.hex})`}
                       aria-pressed={isSelected}
                       title={`${label} (${preset.hex})`}
-                      className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-white/15 dark:focus-visible:outline-teal-400 ${
+                      className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 dark:border-white/15 ${
                         isSelected
-                          ? 'scale-105 ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-950'
+                          ? 'scale-105 ring-2 ring-[#05080B] ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-[#0D0E11]'
                           : ''
                       }`}
                       style={{ backgroundColor: preset.hex }}
@@ -409,13 +409,13 @@ function AddChartModal({
               id={categorySelectId}
               value={categoryColumn}
               onChange={(event) => setCategoryColumn(event.target.value)}
-              className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+              className="mt-1.5 w-full cursor-pointer rounded-xl border border-black/15 bg-white px-3.5 py-2 font-mono text-xs text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
             >
               {columns.map((col) => (
                 <option
                   key={col}
                   value={col}
-                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                  className="bg-white text-[#05080B] dark:bg-[#14161A] dark:text-white"
                 >
                   {col}
                 </option>
@@ -438,23 +438,23 @@ function AddChartModal({
                 onChange={(event) =>
                   handleAggregationChange(event.target.value)
                 }
-                className="mt-1.5 w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+                className="mt-1.5 w-full cursor-pointer rounded-xl border border-black/15 bg-white px-3.5 py-2 text-xs text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
               >
                 <option
                   value="count"
-                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                  className="bg-white text-[#05080B] dark:bg-[#14161A] dark:text-white"
                 >
                   {copy.aggregations.count}
                 </option>
                 <option
                   value="sum"
-                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                  className="bg-white text-[#05080B] dark:bg-[#14161A] dark:text-white"
                 >
                   {copy.aggregations.sum}
                 </option>
                 <option
                   value="avg"
-                  className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                  className="bg-white text-[#05080B] dark:bg-[#14161A] dark:text-white"
                 >
                   {copy.aggregations.avg}
                 </option>
@@ -484,14 +484,14 @@ function AddChartModal({
                   value={valueColumn}
                   disabled={!needsValueColumn || !hasNumeric}
                   onChange={(event) => setValueColumn(event.target.value)}
-                  className="w-full cursor-pointer rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-600 dark:border-white/15 dark:bg-[#0F172A] dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20 dark:disabled:border-white/10 dark:disabled:bg-slate-900/90 dark:disabled:text-slate-400"
+                  className="w-full cursor-pointer rounded-xl border border-black/15 bg-white px-3.5 py-2 font-mono text-xs text-[#05080B] transition-colors focus:border-[#00B4F0] disabled:cursor-not-allowed disabled:bg-[#F5F8FA] disabled:text-[#596470] dark:border-white/15 dark:bg-[#14161A] dark:text-white dark:disabled:border-white/10 dark:disabled:bg-[#000000] dark:disabled:text-[#8E96A0]"
                 >
                   {hasNumeric ? (
                     numericColumns.map((col) => (
                       <option
                         key={col}
                         value={col}
-                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                        className="bg-white text-[#05080B] dark:bg-[#14161A] dark:text-white"
                       >
                         {col}
                       </option>
@@ -499,9 +499,9 @@ function AddChartModal({
                   ) : (
                     <option
                       value=""
-                      className="bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                      className="bg-white text-[#3F4954] dark:bg-[#14161A] dark:text-[#B4BCC4]"
                     >
-                      —
+                      -
                     </option>
                   )}
                 </select>
@@ -537,7 +537,7 @@ function AddChartModal({
 
           {/* Optional Custom X & Y Axis Labels (for Bar, Line, Area Charts) */}
           {showAxisInputs && (
-            <div className="space-y-2 rounded-xl border border-slate-200/95 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0F172A]/85">
+            <div className="space-y-2 rounded-xl border border-black/10 bg-[#F5F8FA] p-3.5 dark:border-white/10 dark:bg-[#14161A]">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
@@ -552,7 +552,7 @@ function AddChartModal({
                     value={xAxisLabel}
                     placeholder={suggestedXAxis}
                     onChange={(event) => setXAxisLabel(event.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+                    className="mt-1.5 w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
                   />
                 </div>
 
@@ -569,7 +569,7 @@ function AddChartModal({
                     value={yAxisLabel}
                     placeholder={suggestedYAxis}
                     onChange={(event) => setYAxisLabel(event.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-xs transition-colors focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+                    className="mt-1.5 w-full rounded-lg border border-black/15 bg-white px-3 py-1.5 text-xs text-[#05080B] transition-colors focus:border-[#00B4F0] dark:border-white/15 dark:bg-[#14161A] dark:text-white"
                   />
                 </div>
               </div>
@@ -580,18 +580,18 @@ function AddChartModal({
           )}
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="flex items-center justify-end gap-2.5 border-t border-black/8 pt-4 dark:border-white/10">
             <button
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:outline-teal-400"
+              className="cursor-pointer rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-[#05080B] transition-colors hover:bg-[#F1F5F8] dark:border-white/15 dark:bg-[#0D0E11] dark:text-white dark:hover:bg-[#1C1F24]"
             >
               {copy.cancelButton}
             </button>
             <button
               type="submit"
               disabled={!categoryColumn || (needsValueColumn && !valueColumn)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-transparent bg-gradient-to-r from-[#0D9488] to-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-[#0D9488]/25 transition-all duration-150 hover:from-[#0F766E] hover:to-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D9488] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#00B4F0] px-5 py-2 text-xs font-semibold text-[#05080B] transition-colors hover:bg-[#1AC1F7] disabled:opacity-50"
             >
               {isEditMode ? (
                 <>
