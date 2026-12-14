@@ -16,6 +16,7 @@ import {
   PencilLine,
   RotateCcw,
   Table2,
+  Trash2,
   Wand2,
   X,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ import {
   buildHeaderRowPreviewText,
 } from '../utils/parseDataFile'
 import AuditTrailPanel from './AuditTrailPanel'
+import ColumnAuditPanel from './ColumnAuditPanel'
 import HeaderRowPreviewModal from './HeaderRowPreviewModal'
 import MiniBiDashboard from './MiniBiDashboard'
 
@@ -215,6 +217,8 @@ function buildAutoFixBreakdown(stats, cleaningCopy) {
 function DataPreviewTable({
   dataset,
   qcReport,
+  columnAudit,
+  removedColumns = [],
   hasAutoFixableIssues,
   displayName,
   hasModifications,
@@ -232,6 +236,8 @@ function DataPreviewTable({
   onRestoreOriginal,
   onDismissFeedback,
   onUpdateCell,
+  onDeleteColumns,
+  onRestoreRemovedColumns,
   onChangeHeaderRow,
   onAddChart,
   onUpdateChart,
@@ -257,6 +263,7 @@ function DataPreviewTable({
   const [pendingExportFormat, setPendingExportFormat] = useState(null)
   const [exportFeedback, setExportFeedback] = useState(null)
   const [isHeaderPreviewOpen, setIsHeaderPreviewOpen] = useState(false)
+  const [pendingDeleteColumn, setPendingDeleteColumn] = useState(null)
 
   const closeTimerRef = useRef(null)
   const skipNextBlurCommitRef = useRef(false)
@@ -381,6 +388,18 @@ function DataPreviewTable({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [pendingExportFormat])
+
+  // Close manual column delete confirmation modal on Escape
+  useEffect(() => {
+    if (!pendingDeleteColumn) return
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setPendingDeleteColumn(null)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [pendingDeleteColumn])
 
   const filteredEntries = useMemo(() => {
     const entries = dataset.rows.map((row, index) => ({
@@ -854,6 +873,26 @@ function DataPreviewTable({
             )}
           </section>
 
+          {/* Column Audit Panel (Duplicate & Redundant Columns + Undo Removed) */}
+          <ColumnAuditPanel
+            columnAudit={columnAudit}
+            totalColumns={totalCols}
+            removedColumns={removedColumns}
+            t={t}
+            onDeleteColumns={(items) => {
+              setEditingCell(null)
+              setTooltip(null)
+              setExportFeedback(null)
+              onDeleteColumns?.(items)
+            }}
+            onRestoreRemovedColumns={(ids) => {
+              setEditingCell(null)
+              setTooltip(null)
+              setExportFeedback(null)
+              onRestoreRemovedColumns?.(ids)
+            }}
+          />
+
           {/* Scrollable Data Audit Table Card (Primary Focal Point) */}
           <section
             data-tour="audit-table"
@@ -1003,9 +1042,32 @@ function DataPreviewTable({
                     <th
                       key={column}
                       scope="col"
-                      className="sticky top-0 z-20 border-r border-b border-black/10 bg-[#F1F5F8] px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-[#05080B] last:border-r-0 dark:border-white/10 dark:bg-[#16181C] dark:text-[#E5E8EC]"
+                      className="group/col sticky top-0 z-20 border-r border-b border-black/10 bg-[#F1F5F8] px-4 py-3 font-mono text-xs font-semibold whitespace-nowrap text-[#05080B] last:border-r-0 dark:border-white/10 dark:bg-[#16181C] dark:text-[#E5E8EC]"
                     >
-                      {column}
+                      <div className="flex items-center justify-between gap-2">
+                        <span>{column}</span>
+                        {totalCols > 1 && onDeleteColumns && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCell(null)
+                              setTooltip(null)
+                              setPendingDeleteColumn(column)
+                            }}
+                            aria-label={t.columnAudit.manualDeleteAriaLabel.replace(
+                              '{column}',
+                              column,
+                            )}
+                            title={t.columnAudit.manualDeleteTooltip.replace(
+                              '{column}',
+                              column,
+                            )}
+                            className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#596470] opacity-70 transition-all duration-150 hover:bg-[#FFF1F2] hover:text-[#BE123C] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#BE123C] dark:text-[#A1A8B0] dark:hover:bg-[#2B121B] dark:hover:text-[#FDA4AF] sm:opacity-0 sm:group-hover/col:opacity-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     </th>
                   ))}
                 </tr>
@@ -1369,6 +1431,76 @@ function DataPreviewTable({
           </div>
         </div>
       )}
+      {/* Manual Column Delete Confirmation Dialog */}
+      {pendingDeleteColumn && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setPendingDeleteColumn(null)
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-column-confirm-title"
+            className="dc-card w-full max-w-md rounded-3xl p-5"
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1F2] text-[#BE123C] ring-1 ring-rose-200/80 dark:bg-[#2B121B] dark:text-[#FDA4AF] dark:ring-rose-500/30">
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="delete-column-confirm-title"
+                  className="font-heading text-sm font-bold text-[#05080B] dark:text-white"
+                >
+                  {t.columnAudit.confirmDeleteTitle.replace(
+                    '{column}',
+                    pendingDeleteColumn,
+                  )}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-pretty text-[#3F4954] dark:text-[#B4BCC4]">
+                  {t.columnAudit.confirmDeleteMessage.replace(
+                    '{column}',
+                    pendingDeleteColumn,
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteColumn(null)}
+                className="cursor-pointer rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-[#05080B] transition-colors hover:bg-[#F1F5F8] dark:border-white/15 dark:bg-[#0D0E11] dark:text-white dark:hover:bg-[#1C1F24]"
+              >
+                {t.columnAudit.confirmCancelButton}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const colToDelete = pendingDeleteColumn
+                  setPendingDeleteColumn(null)
+                  setExportFeedback(null)
+                  onDeleteColumns?.([
+                    {
+                      column: colToDelete,
+                      reasonKind: 'manual',
+                    },
+                  ])
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#BE123C] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9F1239] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BE123C] dark:bg-[#E11D48] dark:hover:bg-[#BE123C]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.columnAudit.confirmDeleteButton}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* First 10 Raw Rows Preview Modal for Header Row Selection */}
       {isHeaderPreviewOpen && canSelectHeaderRow && (
         <HeaderRowPreviewModal

@@ -117,9 +117,14 @@ export function buildAuditSummaryMatrix({
     matrix.push([exportCopy.noAuditChangesRow, '', '', '', ''])
   } else {
     auditLogs.forEach((entry) => {
-      const rowLabel = entry.recordId
-        ? `#${entry.rowNumber} · ${entry.recordId}`
-        : `#${entry.rowNumber}`
+      const isColumnAction =
+        entry.actionType === 'column_removed' ||
+        entry.actionType === 'column_restored'
+      const rowLabel = isColumnAction
+        ? auditCopy.columnScopeTag
+        : entry.recordId
+          ? `#${entry.rowNumber} · ${entry.recordId}`
+          : `#${entry.rowNumber}`
       const beforeText =
         entry.beforeValue === null ||
         entry.beforeValue === undefined ||
@@ -129,11 +134,15 @@ export function buildAuditSummaryMatrix({
       const afterText =
         entry.actionType === 'duplicate_removed'
           ? auditCopy.duplicateRemovedTag
-          : entry.afterValue === null ||
-              entry.afterValue === undefined ||
-              entry.afterValue === ''
-            ? auditCopy.emptyValueTag
-            : String(entry.afterValue)
+          : entry.actionType === 'column_removed'
+            ? auditCopy.columnRemovedTag
+            : entry.actionType === 'column_restored'
+              ? auditCopy.columnRestoredTag
+              : entry.afterValue === null ||
+                  entry.afterValue === undefined ||
+                  entry.afterValue === ''
+                ? auditCopy.emptyValueTag
+                : String(entry.afterValue)
       const sourceText =
         entry.source === 'auto-fix'
           ? auditCopy.sources.autoFix

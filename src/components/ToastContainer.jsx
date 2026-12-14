@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { AlertOctagon, AlertTriangle, Info, X } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, Info, Undo2, X } from 'lucide-react'
 
 const DEFAULT_DURATION_MS = 6000
 
@@ -113,6 +113,21 @@ function ToastItem({ toast, dismissLabel, onDismiss }) {
           <p className="mt-1 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
             {toast.detail}
           </p>
+        )}
+        {toast.action && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => {
+                toast.action.onClick?.()
+                onDismiss(toast.id)
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#00B4F0] px-3 py-1 text-[11px] font-semibold text-[#05080B] transition-colors hover:bg-[#1AC1F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00B4F0]"
+            >
+              <Undo2 className="h-3 w-3" aria-hidden="true" />
+              <span>{toast.action.label}</span>
+            </button>
+          </div>
         )}
       </div>
 

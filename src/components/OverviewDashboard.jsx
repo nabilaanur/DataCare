@@ -38,6 +38,7 @@ import {
 import { sampleDatasets } from '../data/sampleDatasets'
 import { calculateBusinessImpact } from '../utils/businessImpact'
 import { isSummaryOnlySession } from '../utils/historyDb'
+import ColumnAuditPanel from './ColumnAuditPanel'
 
 const PRESET_CARDS = [
   {
@@ -117,6 +118,8 @@ function OverviewDashboard({
   activeDataset,
   activeDatasetDisplayName,
   qcReport,
+  columnAudit,
+  removedColumns = [],
   initialHealthScore,
   hasAutoFixableIssues,
   hasModifications,
@@ -134,6 +137,8 @@ function OverviewDashboard({
   onDrop,
   onSelectPreset,
   onAutoFix,
+  onDeleteColumns,
+  onRestoreRemovedColumns,
   onOpenQcTable,
   onOpenMiniBi,
   onOpenHistory,
@@ -954,6 +959,16 @@ function OverviewDashboard({
           )}
         </section>
       </div>
+
+      {/* Column Audit (Duplicate & Redundant Columns + Undo Removed) */}
+      <ColumnAuditPanel
+        columnAudit={columnAudit}
+        totalColumns={activeDataset.columns.length}
+        removedColumns={removedColumns}
+        t={t}
+        onDeleteColumns={onDeleteColumns}
+        onRestoreRemovedColumns={onRestoreRemovedColumns}
+      />
 
       {/* Bottom Row */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

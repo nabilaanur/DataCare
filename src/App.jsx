@@ -10,6 +10,7 @@ import ToastContainer from './components/ToastContainer'
 import { sampleDatasets } from './data/sampleDatasets'
 import { translations } from './data/translations'
 import { autoFixDataset } from './utils/dataCleaner'
+import { analyzeColumns } from './utils/columnAudit'
 import { exportDatasetToCsv } from './utils/exportDataset'
 import {
   cleanupExpiredSessions,
@@ -119,6 +120,7 @@ function App() {
   const [originalDataset, setOriginalDataset] = useState(null)
   const [hasModifications, setHasModifications] = useState(false)
   const [auditLogs, setAuditLogs] = useState([])
+  const [removedColumns, setRemovedColumns] = useState([])
   const [dashboardCharts, setDashboardCharts] = useState(EMPTY_DASHBOARD_CHARTS)
   const [cleaningFeedback, setCleaningFeedback] = useState(null)
 
@@ -132,6 +134,8 @@ function App() {
   const autoSaveTimerRef = useRef(null)
   const skipNextAutoSaveRef = useRef(false)
   const hasActiveDatasetRef = useRef(false)
+  const activeDatasetRef = useRef(null)
+  const removedColumnsRef = useRef([])
 
   const isDark = storedTheme ? storedTheme === 'dark' : systemDark
   const t = translations[lang] ?? translations.id
@@ -248,7 +252,12 @@ function App() {
 
   useEffect(() => {
     hasActiveDatasetRef.current = Boolean(activeDataset)
+    activeDatasetRef.current = activeDataset
   }, [activeDataset])
+
+  useEffect(() => {
+    removedColumnsRef.current = removedColumns
+  }, [removedColumns])
 
   const loadFreshDataset = useCallback((dataset, targetView = 'overview') => {
     if (autoSaveTimerRef.current) {
@@ -270,6 +279,7 @@ function App() {
     setDatasetVersion((prev) => prev + 1)
     setHasModifications(false)
     setAuditLogs([])
+    setRemovedColumns([])
     setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
     setCleaningFeedback(null)
     setErrorKey(null)
@@ -327,10 +337,12 @@ function App() {
     setActiveDataset(restoredCurrent)
     setDatasetVersion((prev) => prev + 1)
     setAuditLogs(restoredLogs)
+    setRemovedColumns([])
     setDashboardCharts(restoredCharts)
     setHasModifications(
       restoredLogs.length > 0 ||
-        restoredRaw.rows.length !== restoredCurrent.rows.length,
+        restoredRaw.rows.length !== restoredCurrent.rows.length ||
+        restoredRaw.columns.length !== restoredCurrent.columns.length,
     )
     setSaveStatus('saved')
     setCleaningFeedback(null)
@@ -475,6 +487,7 @@ function App() {
     setOriginalDataset(null)
     setHasModifications(false)
     setAuditLogs([])
+    setRemovedColumns([])
     setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
     setCleaningFeedback(null)
     setErrorKey(null)
@@ -492,6 +505,21 @@ function App() {
           ...activeDataset,
           rows: cleanedRows,
         })
+        if (stats.duplicatesRemoved > 0 && removedColumnsRef.current.length > 0) {
+          const removedRowIdxSet = new Set(
+            changes
+              .filter((item) => item.actionType === 'duplicate_removed')
+              .map((item) => item.rowNumber - 1),
+          )
+          if (removedRowIdxSet.size > 0) {
+            const alignedRemoved = removedColumnsRef.current.map((entry) => ({
+              ...entry,
+              values: entry.values.filter((_, idx) => !removedRowIdxSet.has(idx)),
+            }))
+            removedColumnsRef.current = alignedRemoved
+            setRemovedColumns(alignedRemoved)
+          }
+        }
         setHasModifications(true)
         if (changes.length > 0) {
           setAuditLogs((prev) => [...changes, ...prev])
@@ -543,6 +571,7 @@ function App() {
     })
     setHasModifications(false)
     setAuditLogs([])
+    setRemovedColumns([])
     setCleaningFeedback({ type: 'restored' })
   }
 
@@ -584,6 +613,7 @@ function App() {
       setDatasetVersion((prev) => prev + 1)
       setHasModifications(false)
       setAuditLogs([])
+      setRemovedColumns([])
       setDashboardCharts(EMPTY_DASHBOARD_CHARTS)
       setCleaningFeedback(null)
 
@@ -643,6 +673,229 @@ function App() {
       ...prev,
     ])
   }
+
+  const handleRestoreRemovedColumns = useCallback(
+    (entryIds) => {
+      const current = activeDatasetRef.current
+      const storedRemoved = removedColumnsRef.current
+      if (!current || !Array.isArray(entryIds) || entryIds.length === 0) return
+
+      const idSet = new Set(entryIds)
+      const toRestore = storedRemoved
+        .filter((entry) => idSet.has(entry.id))
+        .sort((a, b) => a.originalIndex - b.originalIndex)
+
+      if (toRestore.length === 0) return
+
+      const existingSet = new Set(current.columns)
+      const restorable = toRestore.filter(
+        (entry) => !existingSet.has(entry.column),
+      )
+
+      const nextRemoved = storedRemoved.filter((entry) => !idSet.has(entry.id))
+      setRemovedColumns(nextRemoved)
+      removedColumnsRef.current = nextRemoved
+
+      if (restorable.length === 0) return
+
+      const nextColumns = [...current.columns]
+      restorable.forEach((entry) => {
+        const insertAt = Math.min(
+          Math.max(0, entry.originalIndex),
+          nextColumns.length,
+        )
+        nextColumns.splice(insertAt, 0, entry.column)
+      })
+
+      const nextRows = current.rows.map((row, rowIdx) => {
+        const nextRow = { ...row }
+        for (let i = 0; i < restorable.length; i += 1) {
+          const entry = restorable[i]
+          nextRow[entry.column] =
+            rowIdx < entry.values.length ? entry.values[rowIdx] : ''
+        }
+        return nextRow
+      })
+
+      const nextDataset = {
+        ...current,
+        columns: nextColumns,
+        rows: nextRows,
+      }
+
+      activeDatasetRef.current = nextDataset
+      setActiveDataset(nextDataset)
+
+      const now = Date.now()
+      const restoreLogs = restorable.map((entry, idx) => ({
+        id: `col-restored-${now}-${idx}-${entry.column}`,
+        rowNumber: null,
+        recordId: null,
+        column: entry.column,
+        beforeValue: t.auditTrail.columnRemovedTag,
+        afterValue: '',
+        source: 'manual',
+        actionType: 'column_restored',
+      }))
+      setAuditLogs((prev) => [...restoreLogs, ...prev])
+
+      pushToast({
+        type: 'info',
+        message:
+          restorable.length === 1
+            ? t.columnAudit.restoredSingleToast.replace(
+                '{column}',
+                restorable[0].column,
+              )
+            : t.columnAudit.restoredMultipleToast.replace(
+                '{count}',
+                restorable.length.toLocaleString(),
+              ),
+      })
+    },
+    [pushToast, t],
+  )
+
+  const handleDeleteColumns = useCallback(
+    (items) => {
+      const current = activeDatasetRef.current
+      if (!current || !Array.isArray(items) || items.length === 0) return
+
+      const targets = items.filter((item) =>
+        current.columns.includes(item.column),
+      )
+      if (targets.length === 0) return
+
+      const toRemoveSet = new Set(targets.map((item) => item.column))
+      const remainingColumns = current.columns.filter(
+        (col) => !toRemoveSet.has(col),
+      )
+
+      if (remainingColumns.length === 0) {
+        pushToast({
+          type: 'warning',
+          message: t.columnAudit.cannotDeleteLastColumn,
+        })
+        return
+      }
+
+      const now = Date.now()
+      const removedSnapshots = targets.map((item, idx) => {
+        const col = item.column
+        const values = new Array(current.rows.length)
+        for (let r = 0; r < current.rows.length; r += 1) {
+          values[r] = current.rows[r]?.[col] ?? ''
+        }
+        return {
+          id: `rem-col-${now}-${idx}-${col}`,
+          column: col,
+          originalIndex: current.columns.indexOf(col),
+          values,
+          reasonKind: item.reasonKind ?? 'manual',
+          duplicateOf: item.duplicateOf,
+          constantValue: item.value,
+          removedAt: now,
+        }
+      })
+
+      const nextRows = current.rows.map((row) => {
+        const nextRow = {}
+        for (let i = 0; i < remainingColumns.length; i += 1) {
+          const col = remainingColumns[i]
+          nextRow[col] = row[col]
+        }
+        return nextRow
+      })
+
+      const newAuditEntries = targets.map((item, idx) => {
+        let beforeReason = ''
+        if (item.reasonKind === 'duplicate') {
+          beforeReason = t.columnAudit.reasonDuplicate.replace(
+            '{duplicateOf}',
+            item.duplicateOf ?? '',
+          )
+        } else if (item.reasonKind === 'empty') {
+          beforeReason = t.columnAudit.reasonEmpty
+        } else if (item.reasonKind === 'constant') {
+          const valStr = String(item.value ?? '')
+          const truncated =
+            valStr.length > 40 ? `${valStr.slice(0, 39)}…` : valStr
+          beforeReason = t.columnAudit.reasonConstant.replace(
+            '{value}',
+            truncated,
+          )
+        } else {
+          beforeReason = t.columnAudit.reasonManual
+        }
+
+        return {
+          id: `col-removed-${now}-${idx}-${item.column}`,
+          rowNumber: null,
+          recordId: null,
+          column: item.column,
+          beforeValue: beforeReason,
+          afterValue: '',
+          source: 'manual',
+          actionType: 'column_removed',
+        }
+      })
+
+      const nextDataset = {
+        ...current,
+        columns: remainingColumns,
+        rows: nextRows,
+      }
+      activeDatasetRef.current = nextDataset
+      setActiveDataset(nextDataset)
+
+      const nextRemoved = [
+        ...removedSnapshots,
+        ...removedColumnsRef.current.filter(
+          (entry) => !toRemoveSet.has(entry.column),
+        ),
+      ]
+      removedColumnsRef.current = nextRemoved
+      setRemovedColumns(nextRemoved)
+
+      setHasModifications(true)
+      setCleaningFeedback(null)
+      setAuditLogs((prev) => [...newAuditEntries, ...prev])
+
+      const batchIds = removedSnapshots.map((snap) => snap.id)
+      const singleItem = targets[0]
+      const toastMessage =
+        targets.length === 1
+          ? singleItem.reasonKind === 'duplicate'
+            ? t.columnAudit.removedDuplicateToast.replace(
+                '{column}',
+                singleItem.column,
+              )
+            : singleItem.reasonKind === 'manual'
+              ? t.columnAudit.removedManualToast.replace(
+                  '{column}',
+                  singleItem.column,
+                )
+              : t.columnAudit.removedSingleToast.replace(
+                  '{column}',
+                  singleItem.column,
+                )
+          : t.columnAudit.removedMultipleToast.replace(
+              '{count}',
+              targets.length.toLocaleString(),
+            )
+
+      pushToast({
+        type: 'info',
+        duration: 8000,
+        message: toastMessage,
+        action: {
+          label: t.columnAudit.undoButton,
+          onClick: () => handleRestoreRemovedColumns(batchIds),
+        },
+      })
+    },
+    [handleRestoreRemovedColumns, pushToast, t],
+  )
 
   const handleAddChart = (newSpec) => {
     setDashboardCharts((prev) => ({
@@ -725,6 +978,11 @@ function App() {
   const hasAutoFixableIssues = useMemo(
     () =>
       activeDataset ? autoFixDataset(activeDataset).stats.totalFixes > 0 : false,
+    [activeDataset],
+  )
+
+  const columnAudit = useMemo(
+    () => (activeDataset ? analyzeColumns(activeDataset) : null),
     [activeDataset],
   )
 
@@ -1138,6 +1396,8 @@ function App() {
             activeDataset={activeDataset}
             activeDatasetDisplayName={activeDatasetDisplayName}
             qcReport={qcReport}
+            columnAudit={columnAudit}
+            removedColumns={removedColumns}
             initialHealthScore={initialHealthScore}
             hasAutoFixableIssues={hasAutoFixableIssues}
             hasModifications={hasModifications}
@@ -1155,6 +1415,8 @@ function App() {
             onDrop={handleDrop}
             onSelectPreset={(presetId) => handleSelectPreset(presetId, 'overview')}
             onAutoFix={handleAutoFix}
+            onDeleteColumns={handleDeleteColumns}
+            onRestoreRemovedColumns={handleRestoreRemovedColumns}
             onOpenQcTable={() => setActiveView('qc')}
             onOpenMiniBi={() => setActiveView('bi')}
             onOpenHistory={() => setActiveView('history')}
@@ -1172,6 +1434,8 @@ function App() {
               key={`${datasetVersion}:${activeDataset.sourceType}:${activeDataset.id ?? activeDataset.fileName}`}
               dataset={activeDataset}
               qcReport={qcReport}
+              columnAudit={columnAudit}
+              removedColumns={removedColumns}
               hasAutoFixableIssues={hasAutoFixableIssues}
               displayName={activeDatasetDisplayName}
               hasModifications={hasModifications}
@@ -1189,6 +1453,8 @@ function App() {
               onRestoreOriginal={handleRestoreOriginal}
               onDismissFeedback={() => setCleaningFeedback(null)}
               onUpdateCell={handleUpdateCell}
+              onDeleteColumns={handleDeleteColumns}
+              onRestoreRemovedColumns={handleRestoreRemovedColumns}
               onChangeHeaderRow={handleChangeHeaderRow}
               onAddChart={handleAddChart}
               onUpdateChart={handleUpdateChart}

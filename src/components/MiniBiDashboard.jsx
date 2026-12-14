@@ -48,13 +48,33 @@ function MiniBiDashboard({
   const numericColumns = useMemo(() => detectNumericColumns(dataset), [dataset])
 
   const allChartSpecs = useMemo(() => {
-    const mergedDefaults = defaultSpecs.map((spec) => ({
-      ...spec,
-      ...(defaultChartOverrides[spec.id] ?? {}),
-      isDefault: true,
-    }))
+    const validCols = new Set(dataset?.columns ?? [])
+    const mergedDefaults = defaultSpecs.map((spec) => {
+      const override = defaultChartOverrides[spec.id]
+      if (!override) {
+        return { ...spec, isDefault: true }
+      }
+      const safeOverride = { ...override }
+      if (
+        safeOverride.categoryColumn &&
+        !validCols.has(safeOverride.categoryColumn)
+      ) {
+        delete safeOverride.categoryColumn
+      }
+      if (
+        safeOverride.valueColumn &&
+        !validCols.has(safeOverride.valueColumn)
+      ) {
+        delete safeOverride.valueColumn
+      }
+      return {
+        ...spec,
+        ...safeOverride,
+        isDefault: true,
+      }
+    })
     return [...mergedDefaults, ...customCharts]
-  }, [defaultSpecs, defaultChartOverrides, customCharts])
+  }, [dataset?.columns, defaultSpecs, defaultChartOverrides, customCharts])
 
   const hasCustomizations =
     customCharts.length > 0 || Object.keys(defaultChartOverrides).length > 0

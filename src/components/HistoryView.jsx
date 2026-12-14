@@ -199,14 +199,21 @@ function HistoryView({
                     className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
                   >
                     <span className="font-mono text-[#05080B] dark:text-white">
-                      #{entry.rowNumber} · {entry.column}
+                      {entry.actionType === 'column_removed' ||
+                      entry.actionType === 'column_restored'
+                        ? `${t.auditTrail.columnScopeTag} · ${entry.column}`
+                        : `#${entry.rowNumber} · ${entry.column}`}
                     </span>
                     <span className="text-[#475569] dark:text-[#CBD5E1]">
                       {String(entry.beforeValue ?? '(kosong)')} →{' '}
                       <strong className="font-semibold text-[#00759E] dark:text-[#00B4F0]">
                         {entry.actionType === 'duplicate_removed'
                           ? t.auditTrail.duplicateRemovedTag
-                          : String(entry.afterValue ?? '(kosong)')}
+                          : entry.actionType === 'column_removed'
+                            ? t.auditTrail.columnRemovedTag
+                            : entry.actionType === 'column_restored'
+                              ? t.auditTrail.columnRestoredTag
+                              : String(entry.afterValue ?? '(kosong)')}
                       </strong>
                     </span>
                   </li>

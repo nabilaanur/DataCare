@@ -6,6 +6,7 @@ import {
   History,
   PencilLine,
   Trash2,
+  Undo2,
   Wand2,
 } from 'lucide-react'
 
@@ -249,6 +250,11 @@ function AuditTrailPanel({
                       const isAutoFix = entry.source === 'auto-fix'
                       const isDuplicateRemoved =
                         entry.actionType === 'duplicate_removed'
+                      const isColumnRemoved =
+                        entry.actionType === 'column_removed'
+                      const isColumnRestored =
+                        entry.actionType === 'column_restored'
+                      const isColumnAction = isColumnRemoved || isColumnRestored
                       const beforeDisplay = formatDisplayValue(
                         entry.beforeValue,
                         copy.emptyValueTag,
@@ -265,13 +271,21 @@ function AuditTrailPanel({
                         >
                           {/* Row / ID */}
                           <td className="border-r border-b border-black/6 px-3.5 py-2.5 font-mono whitespace-nowrap text-[#3F4954] tabular-nums dark:border-white/8 dark:text-[#CBD3DB]">
-                            <span className="font-semibold text-[#05080B] dark:text-white">
-                              #{entry.rowNumber}
-                            </span>
-                            {entry.recordId && (
-                              <span className="ml-1.5 text-slate-500 dark:text-[#8E96A0]">
-                                · {entry.recordId}
+                            {isColumnAction ? (
+                              <span className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 font-sans text-[11px] font-semibold text-[#B45309] dark:bg-[#1C1709] dark:text-[#FBBF24]">
+                                {copy.columnScopeTag}
                               </span>
+                            ) : (
+                              <>
+                                <span className="font-semibold text-[#05080B] dark:text-white">
+                                  #{entry.rowNumber}
+                                </span>
+                                {entry.recordId && (
+                                  <span className="ml-1.5 text-slate-500 dark:text-[#8E96A0]">
+                                    · {entry.recordId}
+                                  </span>
+                                )}
+                              </>
                             )}
                           </td>
 
@@ -305,13 +319,23 @@ function AuditTrailPanel({
 
                           {/* After */}
                           <td className="border-r border-b border-black/6 px-3.5 py-2.5 font-mono whitespace-pre dark:border-white/8">
-                            {isDuplicateRemoved ? (
+                            {isDuplicateRemoved || isColumnRemoved ? (
                               <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25">
                                 <Trash2
                                   className="h-3 w-3"
                                   aria-hidden="true"
                                 />
-                                {copy.duplicateRemovedTag}
+                                {isColumnRemoved
+                                  ? copy.columnRemovedTag
+                                  : copy.duplicateRemovedTag}
+                              </span>
+                            ) : isColumnRestored ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[#E6F7FE] px-2 py-0.5 font-sans text-[11px] font-semibold text-[#006D94] dark:bg-[#16181C] dark:text-[#00B4F0]">
+                                <Undo2
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                                {copy.columnRestoredTag}
                               </span>
                             ) : afterDisplay.isEmpty ? (
                               <span className="text-slate-400 italic dark:text-[#78818C]">
