@@ -1,159 +1,204 @@
+<div align="center">
+
+<img src="public/logo-datacare-fix.png" alt="DataCare logo" width="68" />
+
 # DataCare — Browser-Based Data Quality & Mini-BI Web App
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-data--care.vercel.app-00B4F0?style=flat-square&logo=vercel&logoColor=white)](https://data-care.vercel.app)
+<code>https://data-care.vercel.app</code>
+
+[Live Demo](https://data-care.vercel.app) · [Preview](#preview) · [Project Description](#project-description) · [Documentation](#documentation) · [Project Structure](#project-structure) · [Local Setup](#local-setup) · [FAQ](#faq)
+
+[![Live Demo](https://img.shields.io/badge/demo-live-00B4F0?style=flat-square&logo=vercel&logoColor=white)](https://data-care.vercel.app)
 [![React](https://img.shields.io/badge/React-19-05080B?style=flat-square&logo=react&logoColor=00B4F0)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-05080B?style=flat-square&logo=vite&logoColor=00B4F0)](https://vite.dev)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-05080B?style=flat-square&logo=tailwindcss&logoColor=00B4F0)](https://tailwindcss.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-05080B?style=flat-square&logo=tailwindcss&logoColor=00B4F0)](https://tailwindcss.com)
+[![Oxlint](https://img.shields.io/badge/linter-Oxlint-05080B?style=flat-square)](https://oxc.rs)
 
-**Live Demo:** [https://data-care.vercel.app](https://data-care.vercel.app)
-
----
-
-## 1. Project Description
-
-**DataCare** is a 100% **local-first** web application designed for operations teams, data analysts, and non-technical users to audit, clean, visualize, and export messy CSV and Excel datasets in seconds.
-
-Every step—file parsing, quality validation, duplicate/column cleanup, chart rendering, session history, and file export—runs **entirely inside the browser with no backend server**, keeping sensitive spreadsheets completely private on the user's device.
-
-### Tech Stack
-
-| Category | Technology |
-| --- | --- |
-| **Frontend Framework** | React 19 (`react`, `react-dom`) |
-| **Build Tool** | Vite 8 (`vite`, `@vitejs/plugin-react`) |
-| **Styling** | Tailwind CSS 4 (`tailwindcss`, `@tailwindcss/vite`) |
-| **Data Visualization** | Recharts 3 (`recharts`) |
-| **File Parsing & Export** | PapaParse (`papaparse`) for CSV · SheetJS (`xlsx`) for Excel (`.xlsx` / `.xls`) |
-| **Chart Image Export** | `html-to-image` (high-DPI transparent PNG export) |
-| **Icons** | Lucide React (`lucide-react`) |
-| **Linting** | Oxlint (`oxlint`) |
-| **Deployment** | Vercel |
+</div>
 
 ---
 
-## 2. Project Structure
+**DataCare** is a 100% **local-first** web app for auditing, cleaning, visualizing, and exporting messy CSV and Excel files directly in your browser. There is no backend server and no file upload—everything stays on your device. It fixes repetitive formatting issues in one click, shows which rows affect business metrics, builds quick presentation-ready charts, and exports clean CSV or 2-sheet Excel files. Critical errors and constant columns are flagged instead of silently deleted, so judgment stays with you.
+
+<br>
+
+## Preview
+
+Follow the core workflow from upload to chart. Click any image to view it full size.
+
+| **1. Upload or pick a sample** | **2. Overview & business impact** |
+| :--- | :--- |
+| <a href="assets/previews/01-landing.png"><img src="assets/previews/01-landing.png" alt="DataCare landing page with CSV and Excel upload dropzone, three built-in sample datasets, and four automated quality checks" width="100%"></a> | <a href="assets/previews/02-overview.png"><img src="assets/previews/02-overview.png" alt="DataCare active dataset overview showing 40 percent column cleanliness score area chart and business impact estimate card" width="100%"></a> |
+| Drop a `.csv`, `.xlsx`, or `.xls` file, or open one of 3 built-in demo datasets. | Check cleanliness per column and estimated exposure before editing a single cell. |
+
+| **3. Audit table & inline editing** | **4. Mini-BI & auto-insight** |
+| :--- | :--- |
+| <a href="assets/previews/03-audit-table.png"><img src="assets/previews/03-audit-table.png" alt="DataCare audit table highlighting duplicate SKUs and invalid prices in red, formatting warnings in amber, with pagination and collapsible QC Audit Trail" width="100%"></a> | <a href="assets/previews/04-mini-bi.png"><img src="assets/previews/04-mini-bi.png" alt="DataCare Mini-BI dashboard displaying interactive cyan bar chart with hover tooltip, PNG export action, and automatic insight summary" width="100%"></a> |
+| Red marks critical errors; amber marks warnings. Click any cell to edit, and track changes below. | Charts update in real time as you clean, complete with an Auto-Insight line and PNG download. |
+
+<sub>Screenshots show the Indonesian Light Mode interface. DataCare also supports full English (EN) and Pure Black Dark Mode.</sub>
+
+<br>
+
+## Project Description
+
+### How it works
+
+1. **Upload:** Load your own `.csv` / `.xlsx` / `.xls` file (up to 20 MB / 50,000 rows), pick a custom header row if the sheet has title rows on top, or click a sample dataset.
+2. **Audit:** DataCare checks duplicates, blank cells, format errors, and numeric outliers, then calculates a **Data Health Score** and a **Business Impact** estimate.
+3. **Clean:** Run **1-Click Auto-Fix** for standard noise, edit critical cells directly in the table, or remove duplicate/redundant columns with **Undo**.
+4. **Visualize & Export:** Inspect charts in **Mini-BI** (or download them as transparent PNGs) and export your cleaned data to `.csv` or `.xlsx`.
+
+### Tech stack
+
+| Layer | Technology | Role |
+| :--- | :--- | :--- |
+| UI | React 19 (`react`, `react-dom`) | Component-based workspace and state management |
+| Build | Vite 8 (`vite`, `@vitejs/plugin-react`) | Fast local dev server and production bundling |
+| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) | Layout, responsive design, Light & Pure Black Dark Mode |
+| Charts | Recharts 3 (`recharts`) | Interactive Bar, Line, Area, and Pie/Donut charts |
+| Files | PapaParse · SheetJS (`xlsx`) | Browser-side CSV and Excel parsing and export |
+| Images | `html-to-image` | High-resolution (2x) transparent PNG chart downloads |
+| Icons | Lucide React (`lucide-react`) | Consistent UI icons |
+| Linting | Oxlint (`oxlint`) | Fast static checks |
+| Hosting | Vercel | Static deployment at [data-care.vercel.app](https://data-care.vercel.app) |
+
+<br>
+
+## Documentation
+
+### Core features
+
+| Area | What it does |
+| :--- | :--- |
+| **Upload & Demo** | Drag-and-drop CSV/Excel with format & size validation, custom header-row selector (Rows 1–10 with raw preview), and 3 sample datasets (*E-Commerce SKU*, *Survey*, *HR Applicants*). |
+| **Data Quality Audit** | Flags missing values, duplicate IDs, extra spaces, inconsistent casing, mixed dates, invalid emails/phones, and numeric anomalies (`price <= 0`, `discount > 100%`, negative stock). |
+| **Data Health Score** | Fixed readiness benchmark: `>= 90%` Ready, `70%–89%` Caution, `< 70%` Not Ready—paired with a plain-language reason listing the main blockers. |
+| **Business Impact** | Separates **Data Facts**, **Estimates** (labeled as estimates, never actual financial loss), and **Business Actions** tailored to the dataset type. |
+| **Cleaning & Columns** | **1-Click Auto-Fix**, inline table editing (`Enter` save / `Esc` cancel), fast **early-exit** duplicate/empty/constant column audit, manual column delete with confirmation & **Undo** (stays row-aligned after Auto-Fix), and collapsible **QC Audit Trail (Before vs After)**. |
+| **Mini-BI & Export** | Auto-generated charts, custom chart builder (type, axis labels, `Count`/`Sum`/`Average`, freeform hex color picker), real-time **Auto-Insight**, transparent 2x PNG download, and export to `.csv` or 2-sheet `.xlsx` (`Clean_Data` + `QC_Audit_Summary`). |
+| **UX & Localization** | Bilingual **ID / EN**, Light Mode & Pure Black Dark Mode, responsive mobile layout, React `ErrorBoundary`, and an **8-step interactive onboarding tour**. |
+
+### Built for large files (5,000+ rows)
+
+- **Excel ghost-cell trimming:** Scans only populated cells to shrink oversized `!ref` sheet ranges before parsing, avoiding browser freezes on blank formatted rows.
+- **Table pagination:** Renders 25, 50, or 100 rows per page using `useMemo`, while keeping filters and inline edits mapped to original row indexes.
+- **Top-15 chart caps:** Combines long-tail categories into *Others* beyond the top 15 and lightly samples trend charts over 100 points.
+- **Quota-safe history:** Saves up to 15 recent sessions for 30 days in `localStorage` with `QuotaExceededError` recovery; datasets over 1,000 rows are saved in lightweight *Summary-Only* mode.
+
+### Auto-Fix vs. manual review
+
+| Handled by 1-Click Auto-Fix | Left for manual review |
+| :--- | :--- |
+| Exact duplicate rows | Critical missing values |
+| Leading and trailing whitespace | Negative/zero prices or discounts `> 100%` |
+| Inconsistent category capitalization | Invalid emails or phone numbers |
+| Mixed date formats (normalized to `YYYY-MM-DD`) | Duplicate, empty, or constant columns (via Column Audit / header delete) |
+
+<br>
+
+## Project Structure
 
 ```text
 DataCare/
-├── DESIGN.md                            # Design system tokens (Black/Cyan palette, Pure Black Dark Mode, WCAG AA notes)
-├── index.html                           # HTML entry point, favicon, and typography setup
-├── package.json                         # Dependencies and npm scripts (dev, build, lint, preview)
-├── vite.config.js                       # Vite configuration (React & Tailwind CSS v4 plugins)
-├── .oxlintrc.json                       # Oxlint linter configuration
-├── public/                              # Static public assets served from root
-│   ├── favicon.svg                      # Browser tab favicon
-│   ├── logo-datacare.png                # Brand logo asset
-│   └── logo-datacare-fix.png            # Primary DataCare logo rendered in UI & favicon
-└── src/
-    ├── main.jsx                         # React root mount wrapped in ErrorBoundary
-    ├── App.jsx                          # Root state orchestrator (dataset, QC, audit trail, undo, routing, tour)
-    ├── index.css                        # Global Tailwind styles, theme variables, and surface helpers
-    ├── components/
-    │   ├── AppShell.jsx                 # Persistent navigation rail, mobile drawer, header & theme/language toggles
-    │   ├── OverviewDashboard.jsx        # Landing dropzone, sample presets, column cleanliness chart & business impact
-    │   ├── DataPreviewTable.jsx         # Paginated QC audit table, inline cell edit, header selector & manual column delete
-    │   ├── ColumnAuditPanel.jsx         # Duplicate/empty/constant column audit panel & removed-column Undo strip
-    │   ├── AuditTrailPanel.jsx          # Collapsible Before vs After QC change log (Auto-Fix, manual edit, columns)
-    │   ├── MiniBiDashboard.jsx          # Interactive chart grid with readiness banner, reset & custom chart builder
-    │   ├── BiChartCard.jsx              # Individual Recharts card with Auto-Insight, inline title edit & PNG export
-    │   ├── AddChartModal.jsx            # Modal to create/edit charts (type, axes, aggregation, custom hex color picker)
-    │   ├── HeaderRowPreviewModal.jsx    # Preview modal for selecting custom header row from the first 10 raw rows
-    │   ├── HistoryView.jsx              # Saved local session history view (15 sessions, 30-day retention, summary mode)
-    │   ├── OnboardingTour.jsx           # Interactive step-by-step spotlight walkthrough across workspace views
-    │   ├── ProfileModal.jsx             # Local user profile settings modal stored in localStorage
-    │   ├── ToastContainer.jsx           # Auto-dismissing notification stack with pause-on-hover & Undo actions
-    │   ├── DataCareLogo.jsx             # Reusable DataCare brand mark with fallback
-    │   ├── ErrorBoundary.jsx            # React error boundary with bilingual recovery UI
-    │   └── (legacy/optional)            # AuthPage.jsx, BusinessImpactPanel.jsx, DemoLimitModal.jsx, HistoryModal.jsx
-    ├── data/
-    │   ├── sampleDatasets.js            # 3 built-in demo datasets (E-Commerce SKU, Survey Data, HR Applicants)
-    │   └── translations.js              # Full Indonesian (ID) and English (EN) UI copy dictionary
-    └── utils/
-        ├── parseDataFile.js             # CSV/Excel parser with !ref ghost-cell trimming & custom header-row builder
-        ├── qcValidator.js               # Cell & row QC validation rules and Data Health Score calculation
-        ├── dataCleaner.js               # 1-Click Auto-Fix engine (exact duplicates, trimming, casing, ISO dates)
-        ├── columnAudit.js               # Fast early-exit detector for exact duplicate, empty, and constant columns
-        ├── businessImpact.js            # Domain-aware estimator separating data facts, estimates & business actions
-        ├── biChartBuilder.js            # Chart aggregation, Top-15 category capping, trend sampling & Auto-Insight logic
-        ├── biChartThemes.js             # Color presets and derived palette generator for Pie/Donut charts
-        ├── exportDataset.js             # Clean CSV and 2-sheet Excel (Clean_Data + QC_Audit_Summary) exporter
-        ├── exportChartImage.js          # Transparent 2x PNG export helper powered by html-to-image
-        ├── historyDb.js                 # Quota-safe localStorage session manager (30-day TTL, 15-session cap, summaries)
-        └── localAuth.js                 # Optional client-side auth helper (unused in direct-access workspace)
+├── assets/previews/     # README preview screenshots (01-landing to 04-mini-bi)
+├── public/              # Static assets (favicon and DataCare logo)
+├── src/
+│   ├── components/      # UI views, modals, table, charts, and layout shell
+│   ├── data/            # 3 sample datasets and ID/EN translations
+│   ├── utils/           # Parsing, QC rules, Auto-Fix, column audit, charts, export, history
+│   ├── App.jsx          # Main state orchestrator (dataset, QC, undo, audit trail, routing)
+│   ├── main.jsx         # React entry point wrapped in ErrorBoundary
+│   └── index.css        # Tailwind CSS v4 styles and theme tokens
+├── DESIGN.md            # Color palette, dark mode rules, and contrast checks
+├── index.html           # Root HTML document
+├── package.json         # Dependencies and npm scripts
+└── vite.config.js       # Vite configuration
 ```
 
----
+<details>
+<summary>View all files inside <code>src/</code></summary>
 
-## 3. Documentation
+```text
+src/
+├── components/
+│   ├── AddChartModal.jsx          # Create/edit custom charts and pick hex colors
+│   ├── AppShell.jsx               # Navigation bar, mobile drawer, theme & language toggles
+│   ├── AuditTrailPanel.jsx        # Collapsible Before vs After QC change log
+│   ├── BiChartCard.jsx            # Chart card with Auto-Insight, inline title & PNG export
+│   ├── ColumnAuditPanel.jsx       # Duplicate/empty/constant column panel & Undo strip
+│   ├── DataCareLogo.jsx           # Brand logo with fallback
+│   ├── DataPreviewTable.jsx       # Paginated table, inline edit, header selector & column delete
+│   ├── ErrorBoundary.jsx          # Bilingual fallback screen for unexpected runtime errors
+│   ├── HeaderRowPreviewModal.jsx  # Preview first 10 raw rows to choose a header row
+│   ├── HistoryView.jsx            # Saved local sessions (15 max, 30-day retention)
+│   ├── MiniBiDashboard.jsx        # Chart grid, readiness banner & reset controls
+│   ├── OnboardingTour.jsx         # 8-step interactive spotlight walkthrough
+│   ├── OverviewDashboard.jsx      # Upload dropzone, demo cards, cleanliness chart & impact
+│   ├── ProfileModal.jsx           # Local profile name/role saved in localStorage
+│   └── ToastContainer.jsx         # Notification stack with pause-on-hover & Undo button
+├── data/
+│   ├── sampleDatasets.js          # E-Commerce SKU, Survey, and HR Applicants presets
+│   └── translations.js            # Complete Indonesian (ID) and English (EN) copy
+└── utils/
+    ├── biChartBuilder.js          # Chart aggregation, Top-15 cap, sampling & Auto-Insight
+    ├── biChartThemes.js           # Preset colors and derived Pie/Donut palettes
+    ├── businessImpact.js          # Domain-aware impact estimator
+    ├── columnAudit.js             # Fast early-exit duplicate, empty & constant column detector
+    ├── dataCleaner.js             # 1-Click Auto-Fix engine
+    ├── exportChartImage.js        # Transparent 2x PNG exporter (html-to-image)
+    ├── exportDataset.js           # Clean CSV & 2-sheet Excel exporter
+    ├── historyDb.js               # Quota-safe localStorage history manager
+    ├── parseDataFile.js           # CSV/Excel parser with ghost-cell trimming & header builder
+    └── qcValidator.js             # Cell/row validation rules and Data Health Score formula
+```
 
-### Upload & Demo
-- **CSV & Excel Support:** Drag-and-drop or browse `.csv`, `.xlsx`, and `.xls` files (up to 20 MB / 50,000 rows) with structured validation errors for unsupported formats, oversized files, or corrupted/empty inputs.
-- **Custom Header Row Selector:** Uploaded files with report titles, notes, or blank rows at the top can switch their header row (Rows 1–10) directly above the table or inspect raw rows in a dedicated preview modal—automatically re-running all audits and charts.
-- **3 Built-In Sample Datasets (Demo):** Instantly test workflows without uploading a file using *E-Commerce SKU Catalog*, *Survey Responses*, and *HR Applicants*.
+</details>
 
-### Data Quality Audit
-- **Automated Anomaly Detection:** Flags missing required values, duplicate IDs, extra whitespace, inconsistent category casing, non-standard dates, invalid emails/phones, and numeric anomalies (e.g., `price <= 0`, `discount > 100%`, negative stock, or zero-stock `Active` SKUs).
-- **Data Health Score:** Fixed operational benchmark (`≥ 90%` Ready, `70%–89%` Caution, `< 70%` Not Ready) with an automatic natural-language summary explaining the primary blockers in real time.
-- **Business Impact Estimator:** Translates flagged rows into domain-aware summaries separating **Data Facts**, **Estimates** (e.g., total stock value of flagged SKUs, explicitly labeled as an estimate rather than actual loss), and **Business Actions**.
+<br>
 
-### Cleaning & Column Management
-- **1-Click Auto-Fix:** Safely removes exact duplicate rows, trims leading/trailing whitespace, standardizes inconsistent casing, and normalizes mixed date formats to `YYYY-MM-DD`, while leaving critical errors and constant columns for manual review.
-- **Inline Cell Editing:** Click any cell directly inside the audit table to edit values (`Enter` to save, `Esc` to cancel), with instant re-validation and score updates.
-- **Duplicate & Redundant Column Audit:** Uses an O(1) 4-point fingerprint and **early-exit** row comparison to flag 100% identical columns (ignoring edge whitespace), 100% empty columns, and zero-variance constant columns—with one-click individual deletion or *Remove All Duplicate Columns*.
-- **Manual Column Deletion with Undo:** Hover/focus any column header in the audit table to delete it via a confirmation dialog (protected against deleting the last remaining column). Every removal displays an **Undo** toast action and a persistent **Removed Columns** strip to restore columns and their exact values—even staying row-aligned if Auto-Fix deletes duplicate rows afterward.
-- **QC Audit Trail (Before vs After):** Collapsible log tracking every Auto-Fix change, inline edit, column removal, and column restoration alongside initial-vs-current Health Score comparison and a **Restore Original** reset.
+## Local Setup
 
-### Mini-BI & Export
-- **Interactive Dashboard:** Automatically generates dataset-aware Recharts visualizations (`Bar`, `Line`, `Area`, and `Pie/Donut`) with a readiness status banner (`< 90%` caution vs `≥ 90%` ready).
-- **Custom Chart Builder:** Add or edit charts with custom titles, chart types, X/Y axis labels, aggregation methods (`Count`, `Sum`, `Average`), and a freeform hex color picker with quick presets.
-- **Auto-Insight & PNG Export:** Each chart includes a real-time **Auto-Insight** takeaway (top/lowest category and share of total) plus high-resolution transparent PNG export (`pixelRatio: 2`) suitable for presentations.
-- **Clean Data Export:** Download cleaned datasets as `.csv` or a **2-sheet `.xlsx` workbook** (`Clean_Data` + `QC_Audit_Summary` containing the audit metrics and full change log), with a soft-warning confirmation if Health Score is still below 90%. Removed columns are automatically excluded from exports.
+**Prerequisites:** [Node.js](https://nodejs.org/) 18+ and npm 9+.
 
-### Performance & UX
-- **Optimized for 5,000+ Rows:**
-  - *Excel Ghost-Cell Trimming:* Scans only populated cells to shrink oversized `!ref` sheet ranges before calling `sheet_to_json`, preventing browser freezes on formatted blank rows/columns.
-  - *Table Pagination & Memoization:* Renders 25, 50, or 100 rows per page via `useMemo` with accurate index mapping for filtering and inline edits.
-  - *Top-15 Chart Capping & Sampling:* Groups long-tail categories into *Others* beyond the top 15 and samples dense trend series (`> 100` points) for smooth tooltips and rendering.
-  - *Quota-Safe Session History:* Persists up to 15 sessions for 30 days in `localStorage` with `try/catch` `QuotaExceededError` recovery and automatic *Summary-Only* storage for datasets over 1,000 rows.
-- **Bilingual, Themeable & Guided:** Full **Indonesian (ID)** and **English (EN)** localization, high-contrast **Light Mode** and **Pure Black Dark Mode** (Black/Cyan palette), responsive mobile-friendly layout, React `ErrorBoundary`, and an **8-step interactive onboarding tour** (accessible anytime from the header).
+```bash
+# 1. Clone the repository
+git clone https://github.com/naearthh/DataCare.git
 
----
+# 2. Enter the project folder
+cd DataCare
 
-## 4. Local Setup
+# 3. Install dependencies
+npm install
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or later recommended)
-- **npm** (v9 or later, bundled with Node.js)
+# 4. Start the local dev server (default: http://localhost:5173/)
+npm run dev
+```
 
-### Installation & Running Locally
+To build for production:
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/naearthh/DataCare.git
-   ```
+```bash
+npm run build
+```
 
-2. **Navigate into the project directory**
-   ```bash
-   cd DataCare
-   ```
+Optional commands from `package.json`: `npm run preview` (serve the production build locally) and `npm run lint` (run Oxlint).
 
-3. **Install dependencies**
-   ```bash
-   npm install
-   ```
+<br>
 
-4. **Start the local development server**
-   ```bash
-   npm run dev
-   ```
-   Open the local URL printed in your terminal (by default `http://localhost:5173/`).
+## FAQ
 
-5. **Build for production**
-   ```bash
-   npm run build
-   ```
-   *(Optional)* Preview the production build locally or run the linter:
-   ```bash
-   npm run preview
-   npm run lint
-   ```
+**Is my data uploaded to a server?**
+No. Parsing, validation, cleaning, charting, history, and export all run locally inside your browser.
+
+**Why didn't 1-Click Auto-Fix bring my score to 100%?**
+Auto-Fix only touches safe, reversible formatting noise and exact duplicates. Missing values, negative prices, or invalid emails require human judgment, so DataCare highlights them for manual review.
+
+**What happens if I delete the wrong column?**
+Click **Undo** in the notification toast or click the column pill inside the **Removed columns** bar to restore it with its original values.
+
+<hr>
+
+<p align="center"><em>“DataCare runs in your browser, not on a server.<br>
+It clears the repetitive noise and leaves judgment calls to you.”</em></p>
+
+<hr>
